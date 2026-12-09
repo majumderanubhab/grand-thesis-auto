@@ -770,7 +770,12 @@ function audHorn(kind,x,z){if(!AUD.ready)return;const d=audOut(x,z,AUD.sfx),lp=a
   for(let k=0;k<P2[3];k++)for(const f of P2[0]){audTone(f,P2[1],'triangle',P2[2]*.6,lp,k*(P2[1]+.07));audTone(f*1.003,P2[1],'sawtooth',P2[2]*.2,lp,k*(P2[1]+.07))}}
 function audImpact(x,z,s,metal=true){if(!AUD.ready||s<1.2)return;const d=audOut(x,z,AUD.sfx),v=Math.min(1,s/14);audTone(70,.18+v*.2,'sine',.5*v+.1,d,0,38);audNoise(.12+v*.25,metal?1800:600,metal?1.2:.6,.35*v+.05,d);
   if(metal&&s>5)for(const f of[523,739,1046])audTone(f*(1+Math.random()*.05),.25,'triangle',.04*v,d,.01,f*.97)}
-function audStep(hard,v){AUD.steps=(AUD.steps||0)+1;const r=.9+Math.random()*.2;if(hard){audNoise(.05,900*r,1.2,.09*v,AUD.sfx);audTone(95*r,.06,'sine',.12*v,AUD.sfx,0,60)}else{audNoise(.08,420*r,.8,.1*v,AUD.sfx,0,'lowpass');audTone(70*r,.07,'sine',.08*v,AUD.sfx,0,45)}}
+function audStep(hard,v){AUD.steps=(AUD.steps||0)+1;const A=actx,t=A.currentTime,r=.85+Math.random()*.3;
+  // one footfall = heel then toe: two tiny band-limited noise taps, no pitched tone
+  const tap=(dt0,dur,lo,hi,vol)=>{const s=A.createBufferSource(),hp=A.createBiquadFilter(),lp=A.createBiquadFilter(),g=A.createGain(),t0=t+dt0;s.buffer=hard?AUD.white:AUD.brown;hp.type='highpass';hp.frequency.value=lo;lp.type='lowpass';lp.frequency.value=hi;
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.004);g.gain.exponentialRampToValueAtTime(.0005,t0+dur);s.connect(hp);hp.connect(lp);lp.connect(g);g.connect(AUD.sfx);s.start(t0,Math.random()*1.5);s.stop(t0+dur+.02)};
+  if(hard){tap(0,.05,180*r,1400*r,.05*v);tap(.035+Math.random()*.015,.04,300*r,2200*r,.025*v)}// shoe on stone: short dull scuff
+  else{tap(0,.09,120*r,700*r,.06*v);tap(.05+Math.random()*.02,.08,500*r,1600*r,.015*v)}}// grass: softer, duller, a little rustle
 function audLand(s){if(!AUD.ready)return;const v=Math.min(1,s/12);audTone(55,.3,'sine',.6*v+.15,AUD.sfx,0,32);audNoise(.18,320,.7,.3*v,AUD.sfx)}
 function audIgnition(kind){if(!AUD.ready)return;if(kind==='cycle'){audNoise(.05,3000,2,.12,AUD.sfx);return}
   for(let i=0;i<4;i++){audTone(28+i*3,.09,'sawtooth',.12,AUD.sfx,i*.11);audNoise(.08,300,1,.1,AUD.sfx,i*.11)}AUD.voices[0].startT=actx.currentTime+.45}

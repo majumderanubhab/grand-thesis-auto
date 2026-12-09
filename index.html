@@ -425,15 +425,12 @@ if(CP){const _seed=seed;const f0=obb(CP.p),Lb=56,D=14,cx=163+4.5+3+31+D/2,cz=f0.
   for(const s of[-1,1]){B(s*3.4,P0,fz-.1,.9,H+3.2,.9,BAND);const u=new THREE.Mesh(new THREE.SphereGeometry(.38,8,6),BAND);const[x,z]=W2(s*3.4,fz-.1);u.position.set(x,P0+H+3.6,z);scene.add(u)}
   const PO=4,pz=fz+PO;ex(F(0,fz+PO/2,PW+.6,PO),P0+4.3,.55,BAND,BAND);B(0,P0+4.85,pz-.15,PW+.6,.55,.25,BAND);
   for(const a of[-4,-1.6,1.6,4]){const c=new THREE.Mesh(new THREE.CylinderGeometry(.32,.36,4.3,10),WHT);const[x,z]=W2(a,pz-.4);c.position.set(x,P0+2.15,z);c.castShadow=true;scene.add(c);B(a,P0,pz-.4,.8,.25,.8,BAND);B(a,P0+4.05,pz-.4,.8,.25,.8,BAND)}
-  ex(F(0,fz+PO/2,PW+.6,PO),0,P0,BASE);face(0,P0+1.65,fz+.03,2.4,3.3,DOOR);for(let k=0;k<3;k++)ex(F(0,pz+.3+k*.5,5.4-k*.3,.5),0,P0-k*.22,BASE);
+  ex(F(0,fz+PO/2,PW+.6,PO),0,P0,BASE);B(0,P0,fz+.1,2.9,3.65,.12,M(0x6e3a19));face(0,P0+1.7,fz+.18,2.4,3.3,DOOR);for(let k=0;k<3;k++)ex(F(0,pz+.3+k*.5,5.4-k*.3,.5),0,P0-k*.22,BASE);
   // ---- new complex behind (joined to the old range)
   const RM=XM.tile,LAT=mk(16,g=>{g.fillStyle='#9fb3bc';g.fillRect(0,0,16,16);g.strokeStyle='#2d3236';g.lineWidth=1;g.beginPath();for(let k=-16;k<32;k+=8){g.moveTo(k,0);g.lineTo(k+16,16);g.moveTo(k+16,0);g.lineTo(k,16)}g.stroke();g.strokeStyle='#d9822b';g.strokeRect(.5,.5,15,15)});const LATM=new THREE.MeshLambertMaterial({map:LAT});
-  // steel hall: walls, single-pitch tile roof rising to the back, orange trusses, lattice gables at both ends
-  const h0=-D/2-1,hd=24,hl=Lb-6;ex(F(0,h0-hd/2,hl,hd),0,7,PLM);
-  for(let k=0;k<8;k++){const b=h0-k*3-1.5,yy=7+k*1.15;B(0,yy,b,hl+1.2,.45,3.05,RM);B(0,yy-.25,b+1.5,hl+1.4,.2,.25,ORG);for(const s of[-1,1]){const lw=new THREE.Mesh(geo(.12,yy-7+.01,3),LATM);const[x,z]=W2(s*(hl/2+.05),b);lw.position.set(x,7+(yy-7)/2,z);lw.rotation.y=ry;scene.add(lw)}}
-  for(let a=-hl/2;a<=hl/2+.1;a+=6.5)B(a,7,h0-hd/2,.25,.25,hd+.6,ORG);
+  const h0=-D/2-.6;
   // four-storey white frame + brick block
-  const tb=h0-hd-12,tl=40,td=24,FL=3.6,NF=4,BRK=new THREE.MeshLambertMaterial({map:mk(16,g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const m=y%4===3||(x+((y>>2)%2?4:0))%8===7;g.fillStyle=m?'#d8c9b4':sh([196,92,58],1+(rnd()-.5)*.12);g.fillRect(x,y,1,1)}})});
+  const tb=h0-12,tl=40,td=24,FL=3.6,NF=4,BRK=new THREE.MeshLambertMaterial({map:mk(16,g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const m=y%4===3||(x+((y>>2)%2?4:0))%8===7;g.fillStyle=m?'#d8c9b4':sh([196,92,58],1+(rnd()-.5)*.12);g.fillRect(x,y,1,1)}})});
   ex(F(0,tb,tl,td),0,NF*FL+.6,BRK,FLAT);for(let k=0;k<=NF;k++)ex(F(0,tb,tl+.6,td+.6),k*FL-.05,.5,WHT,WHT);
   for(let a=-tl/2;a<=tl/2+.1;a+=8)for(const b of[tb-td/2,tb+td/2])B(a,0,b,.7,NF*FL+.6,.7,WHT);for(let b=tb-td/2;b<=tb+td/2+.1;b+=8)for(const a of[-tl/2,tl/2])B(a,0,b,.7,NF*FL+.6,.7,WHT);
   const wT=new THREE.MeshLambertMaterial({map:mk(16,g=>{g.fillStyle='#2e3a40';g.fillRect(0,0,16,16);g.fillStyle='#f4f3ef';g.fillRect(0,0,16,1);g.fillRect(0,15,16,1);for(const x of[0,5,10,15])g.fillRect(x,0,1,16)})});
@@ -454,7 +451,7 @@ if(CP){const _seed=seed;const f0=obb(CP.p),Lb=56,D=14,cx=163+4.5+3+31+D/2,cz=f0.
   for(const a of[-17.5,-12.1,-6.7,6.7,14.8,20.2]){const[x,z]=W2(a+1.35,yb-pkD/2+.3);CPF.park.push({x,z,h:fy+Math.PI})}
   // collision
   addPoly(F(0,0,Lb+1.2,D+1.2),8);addPoly(F(0,D/2+PB/2,PW,PB+.4),8);for(const s of[-1,1])addPoly(F(s*EA,1.1,EW,D+2.4),8);for(const a of[-4,-1.6,1.6,4]){const[x,z]=W2(a,pz-.4);addPoly([[x-.35,z-.35],[x+.35,z-.35],[x+.35,z+.35],[x-.35,z+.35]],4.4)}
-  addPoly(F(0,h0-hd/2,hl,hd),16);addPoly(F(0,tb,tl,td),NF*FL+.6);addPoly(F(tl/2+2.2,tb,4.4,td-4),1.3,true);addPoly(F(0,t2,30,14),3*FL+.6);
+  addPoly(F(0,tb,tl,td),NF*FL+.6);addPoly(F(tl/2+2.2,tb,4.4,td-4),1.3,true);addPoly(F(0,t2,30,14),3*FL+.6);
   labels.push(['CPDM',cx-12,22,cz,0]);seed=_seed}
 
 // ---------- JN Tata Auditorium: 750-seat hall with an open-air amphitheatre on its terrace, reached by wide stairs

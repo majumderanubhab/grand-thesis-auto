@@ -22,6 +22,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#9fd3ff;font:16px/1.4 
 #hud{position:fixed;top:14px;right:18px;text-align:right;pointer-events:none}
 #cash{font-size:36px;font-weight:700;color:#7ce36b;line-height:1}
 #stars{font-size:28px;letter-spacing:2px;margin-top:4px}#stars b{color:#ffcc2e}#stars i{font-style:normal;color:rgba(255,255,255,.25)}
+.snd{display:grid;gap:6px;margin:10px 0 4px;font-size:14px}.snd label{display:flex;justify-content:space-between;align-items:center;gap:10px}.snd input{width:150px;accent-color:#ffcc2e}
 #clock{font-size:18px;margin-top:6px;text-align:right;opacity:.95}
 #hpw{width:170px;height:12px;border:2px solid #000;background:#3a1010;margin:6px 0 0 auto}#hp{height:100%;background:#e8483a;width:100%}
 #obj{position:fixed;top:14px;left:18px;max-width:min(420px,60vw);font-size:19px;pointer-events:none}
@@ -64,6 +65,7 @@ kbd{text-shadow:none;justify-self:start;font:inherit;background:#f2efe6;color:#2
 <button id="pbtn" title="Pause (P or Esc)">❚❚ Pause</button>
 <div id="pause"><div class="card o"><h1>Paused</h1>
 <button class="mb go" id="resume">Resume</button><button class="mb" id="restart">Restart</button><button class="mb bad" id="quit">Quit to title</button>
+<div class="snd"><button class="mb" id="sndT">Sound: On</button><label>Engines &amp; effects<input type="range" id="vEng" min="0" max="100"></label><label>Sirens<input type="range" id="vSir" min="0" max="100"></label><label>Music<input type="range" id="vMus" min="0" max="100"></label></div>
 <p class="fine">Restart and Quit reset your cash, stars and jobs.</p></div></div>
 <div id="start"><div class="card o">
 <h1>Grand Thesis Auto</h1>
@@ -655,7 +657,7 @@ function drive(c,dt,now,q){let ai=c.ai;
   if(!c.kind&&ob.who&&ob.who.kind&&ob.gap<14&&!ai.sh&&(VMAX[RE[ai.from].k]||11)>(ob.who.vmax||0)+2){ai.sh=2.4;ai.shT=3.5}
   const blocked=tgt<.3;
   if(blocked){c.wait+=dt;if(ob.stat&&ob.gap<12&&c.wait>4&&!sh){ai.sh=3.4;ai.shT=5}
-    if(c.wait>1.5&&P.mode==='foot'&&ob.gap<6&&Math.hypot(P.x-c.x,P.z-c.z)<9&&(now/700|0)%3===0)beep(300,.1,'sawtooth',.02);
+    if(c.wait>1.8&&ob.gap<8&&(c.honkT||0)<now){const byYou=P.mode==='foot'&&Math.hypot(P.x-c.x,P.z-c.z)<10,byCar=ob.who&&c.wait>6;if(byYou||byCar){audHorn(audKind(c),c.x,c.z);c.honkT=now+(byYou?3500:9000)}}
     if(c.wait>18&&Math.hypot(c.x-q.x,c.z-q.z)>110){respawnCar(c,q);return}}else c.wait=Math.max(0,c.wait-dt*.5);
   if(ai.sh){ai.shT-=dt;if(ai.sh>0&&ob.gap>1.3)tgt=Math.max(tgt,2.2);if(ai.shT<=0&&!blocked)ai.sh=0}
   if(c.daze>0){c.daze-=dt;tgt=0}
@@ -726,8 +728,89 @@ $('resume').addEventListener('click',()=>{setPause(false);lockMouse()});
 $('restart').addEventListener('click',()=>{resetGame();setPause(false);lockMouse();banner('RESTART','Back at the Main Gate','#ffcc2e',1.6)});
 $('quit').addEventListener('click',()=>{resetGame();setPause(false);started=false;$('pbtn').style.display='none';$('start').style.display='grid';$('play').focus()});
 $('play').addEventListener('click',()=>{try{renderer.compile(scene,camera)}catch(e){}$('start').style.display='none';$('pbtn').style.display='block';started=true;try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}lockMouse()});
-function beep(f,d,type='square',v=.08){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);o.stop(actx.currentTime+d)}
-function horn(){if(P.mode!=='car')return;beep(392,.35,'sawtooth',.06);beep(330,.35,'sawtooth',.05);for(const p of peds)if(upright(p)&&p.st!=='fight'&&Math.hypot(p.x-P.car.x,p.z-P.car.z)<26){p.st='flee';p.t=4}}
+function beep(f,d,type='square',v=.08){if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AUD.ready?AUD.sfx:actx.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);o.stop(actx.currentTime+d)}
+// ===================== vehicle audio: engines, horns, Indian sirens, tyres, impacts, wind — all synthesised =====================
+const AUD={on:true,vol:{eng:.8,sir:.7,mus:.8},ready:false};
+try{const s=JSON.parse(localStorage.getItem('gta_audio')||'null');if(s){AUD.on=s.on!==false;Object.assign(AUD.vol,s.vol||{})}}catch(e){}
+function audSave(){try{localStorage.setItem('gta_audio',JSON.stringify({on:AUD.on,vol:AUD.vol}))}catch(e){}}
+const ENGP={// per vehicle: base and top firing frequency, waveform mix, filter, loudness
+  car:{f0:38,f1:150,wa:'sawtooth',wb:'square',bmix:.35,lp0:500,lp1:2200,g:.22,noise:.05,gears:[0,7,14,22,31,45]},
+  amb:{f0:32,f1:120,wa:'sawtooth',wb:'square',bmix:.5,lp0:420,lp1:1700,g:.24,noise:.07,gears:[0,6,12,19,27,45]},
+  scooter:{f0:85,f1:310,wa:'sawtooth',wb:'square',bmix:.2,lp0:900,lp1:3400,g:.16,noise:.04,gears:[0,16]},
+  motorbike:{f0:34,f1:135,wa:'sawtooth',wb:'square',bmix:.6,lp0:420,lp1:2600,g:.26,noise:.06,gears:[0,6,11,16,21,30]},
+  cycle:{f0:0,f1:0,g:0,noise:0}};
+function audKind(c){return c.kind||(c.type==='amb'?'amb':'car')}
+function audInit(){if(AUD.ready||!actx)return;const A=actx;AUD.ready=true;
+  AUD.master=A.createGain();const comp=A.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;AUD.master.connect(comp);comp.connect(A.destination);
+  AUD.eng=A.createGain();AUD.sir=A.createGain();AUD.sfx=A.createGain();AUD.mus=A.createGain();for(const b of[AUD.eng,AUD.sir,AUD.sfx,AUD.mus])b.connect(AUD.master);
+  // noise buffers: white and brown
+  const mk=(brown)=>{const b=A.createBuffer(1,A.sampleRate*2,A.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;if(brown){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}return b};AUD.white=mk(false);AUD.brown=mk(true);
+  const loopNoise=(buf)=>{const s=A.createBufferSource();s.buffer=buf;s.loop=true;s.start(A.currentTime+Math.random()*.5);return s};AUD.loopNoise=loopNoise;
+  // engine voices: [0] is always the player's vehicle, [1..4] the nearest others
+  AUD.voices=[];for(let i=0;i<5;i++){const v={a:A.createOscillator(),b:A.createOscillator(),n:loopNoise(AUD.white),nf:A.createBiquadFilter(),ng:A.createGain(),ga:A.createGain(),gb:A.createGain(),lp:A.createBiquadFilter(),out:A.createGain(),pan:A.createPanner(),car:null,kind:null,rpm:0,gear:1,clickT:0};
+    v.lp.type='lowpass';v.nf.type='bandpass';v.nf.Q.value=.8;v.a.connect(v.ga);v.b.connect(v.gb);v.ga.connect(v.lp);v.gb.connect(v.lp);v.n.connect(v.nf);v.nf.connect(v.ng);v.ng.connect(v.lp);v.lp.connect(v.out);v.out.gain.value=0;
+    if(i===0){v.out.connect(AUD.eng)}else{Object.assign(v.pan,{panningModel:'equalpower',distanceModel:'inverse',refDistance:7,rolloffFactor:1.3,maxDistance:400});v.out.connect(v.pan);v.pan.connect(AUD.eng)}
+    v.a.start();v.b.start();AUD.voices.push(v)}
+  // sirens: up to 3 spatial voices
+  AUD.sirens=[];for(let i=0;i<3;i++){const o=A.createOscillator(),o2=A.createOscillator(),g=A.createGain(),lp=A.createBiquadFilter(),pan=A.createPanner();o.type='sawtooth';o2.type='square';lp.type='lowpass';lp.frequency.value=2600;const g2=A.createGain();g2.gain.value=.25;
+    o.connect(g);o2.connect(g2);g2.connect(g);g.connect(lp);lp.connect(pan);pan.connect(AUD.sir);Object.assign(pan,{panningModel:'equalpower',distanceModel:'inverse',refDistance:12,rolloffFactor:1.1,maxDistance:600});g.gain.value=0;o.start();o2.start();AUD.sirens.push({o,o2,g,pan,car:null,ph:Math.random()})}
+  // continuous effects around the player: tyre screech, wind, off-road rumble, traffic bed
+  const cont=(buf,type,f,q,bus)=>{const s=loopNoise(buf),fl=A.createBiquadFilter(),g=A.createGain();fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(bus);return{g,fl}};
+  AUD.screech=cont(AUD.white,'bandpass',2600,6,AUD.sfx);AUD.wind=cont(AUD.white,'bandpass',600,.6,AUD.sfx);AUD.rumble=cont(AUD.brown,'lowpass',160,.7,AUD.sfx);AUD.traffic=cont(AUD.brown,'lowpass',320,.5,AUD.sfx);
+  // reroute the strip's music through the music bus
+  if(musGain){try{musGain.disconnect()}catch(e){}const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;musGain.connect(lp);lp.connect(AUD.mus)}
+  audApplyVol()}
+function audApplyVol(){if(!AUD.ready)return;const t=actx.currentTime;AUD.master.gain.setTargetAtTime(AUD.on?1:0,t,.05);AUD.eng.gain.setTargetAtTime(AUD.vol.eng,t,.05);AUD.sir.gain.setTargetAtTime(AUD.vol.sir*.55,t,.05);AUD.mus.gain.setTargetAtTime(AUD.vol.mus,t,.05);AUD.sfx.gain.setTargetAtTime(AUD.vol.eng,t,.05)}
+const setPos=(n,x,y,z)=>{if(n.positionX){n.positionX.value=x;n.positionY.value=y;n.positionZ.value=z}else n.setPosition(x,y,z)};
+// short one-off sounds (positional when x,z given)
+function audOut(x,z,bus){const A=actx;if(x===undefined)return bus||AUD.sfx;const p=A.createPanner();Object.assign(p,{panningModel:'equalpower',distanceModel:'inverse',refDistance:6,rolloffFactor:1.2,maxDistance:300});setPos(p,x,1,z);p.connect(bus||AUD.sfx);return p}
+function audTone(f,dur,type,vol,dest,t0=0,f2){const A=actx,o=A.createOscillator(),g=A.createGain(),t=A.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.setValueAtTime(vol,t+Math.max(.02,dur-.05));g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05)}
+function audNoise(dur,f,q,vol,dest,t0=0,type='bandpass'){const A=actx,s=A.createBufferSource(),fl=A.createBiquadFilter(),g=A.createGain(),t=A.currentTime+t0;s.buffer=AUD.white;fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(dest);s.start(t,Math.random());s.stop(t+dur+.05)}
+// horns per vehicle; the cycle has a bell
+function audHorn(kind,x,z){if(!AUD.ready)return;const d=audOut(x,z,AUD.sfx),lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=kind==='scooter'?3500:2400;lp.connect(d);
+  if(kind==='cycle'){for(const t0 of[0,.22])for(const[f,v]of[[2093,.12],[3140,.06],[4190,.03]]){const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+t0;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+.55);o.connect(g);g.connect(d);o.start(t);o.stop(t+.6)}return}
+  const P2={car:[[415,494],.2,.16,2],amb:[[370,440],.24,.18,2],scooter:[[620,740],.13,.1,2],motorbike:[[330,392],.26,.22,1]}[kind]||[[415,494],.2,.16,2];
+  for(let k=0;k<P2[3];k++)for(const f of P2[0]){audTone(f,P2[1],'square',P2[2]*.5,lp,k*(P2[1]+.07));audTone(f*1.003,P2[1],'sawtooth',P2[2]*.35,lp,k*(P2[1]+.07))}}
+function audImpact(x,z,s,metal=true){if(!AUD.ready||s<1.2)return;const d=audOut(x,z,AUD.sfx),v=Math.min(1,s/14);audTone(70,.18+v*.2,'sine',.5*v+.1,d,0,38);audNoise(.12+v*.25,metal?1800:600,metal?1.2:.6,.35*v+.05,d);
+  if(metal&&s>5)for(const f of[523,739,1046])audTone(f*(1+Math.random()*.05),.25,'triangle',.04*v,d,.01,f*.97)}
+function audLand(s){if(!AUD.ready)return;const v=Math.min(1,s/12);audTone(55,.3,'sine',.6*v+.15,AUD.sfx,0,32);audNoise(.18,320,.7,.3*v,AUD.sfx)}
+function audIgnition(kind){if(!AUD.ready)return;if(kind==='cycle'){audNoise(.05,3000,2,.12,AUD.sfx);return}
+  for(let i=0;i<4;i++){audTone(28+i*3,.09,'sawtooth',.12,AUD.sfx,i*.11);audNoise(.08,300,1,.1,AUD.sfx,i*.11)}AUD.voices[0].startT=actx.currentTime+.45}
+// per-frame mixing: listener on the camera, voices on the nearest vehicles, sirens, tyres and wind
+function updAudio(dt){if(!actx||!AUD.on&&AUD.ready&&AUD.master.gain.value<.01)return;if(!AUD.ready){audInit();if(!AUD.ready)return}
+  const A=actx,t=A.currentTime,L=A.listener,cp=camera.position,fw=new THREE.Vector3();camera.getWorldDirection(fw);
+  if(L.positionX){L.positionX.value=cp.x;L.positionY.value=cp.y;L.positionZ.value=cp.z;L.forwardX.value=fw.x;L.forwardY.value=fw.y;L.forwardZ.value=fw.z;L.upX.value=0;L.upY.value=1;L.upZ.value=0}else{L.setPosition(cp.x,cp.y,cp.z);L.setOrientation(fw.x,fw.y,fw.z,0,1,0)}
+  const pc=P.mode==='car'?P.car:null;
+  // choose the 4 nearest moving other vehicles
+  const near=[];for(const c of cars){if(c===pc||!c.g.visible)continue;const sp=Math.abs(c.speed);if(sp<.5&&!(c.ai||c.type==='amb'))continue;const d=(c.x-cp.x)**2+(c.z-cp.z)**2;if(d<120*120)near.push([d,c])}near.sort((a,b)=>a[0]-b[0]);
+  const want=[pc,...near.slice(0,4).map(n=>n[1])];
+  AUD.voices.forEach((v,i)=>{const c=want[i]||null;if(i>0&&v.car!==c){v.out.gain.cancelScheduledValues(t);v.out.gain.setValueAtTime(0,t)}v.car=c;if(!c){v.out.gain.setTargetAtTime(0,t,.08);return}
+    const kind=audKind(c),E=ENGP[kind]||ENGP.car,sp=Math.abs(c.speed);if(v.kind!==kind){v.kind=kind;v.a.type=E.wa||'sawtooth';v.b.type=E.wb||'square'}
+    if(kind==='cycle'){v.out.gain.setTargetAtTime(0,t,.05);// chain clicks while pedalling, freewheel ticks while coasting
+      const pedal=i===0?(K.KeyW||K.ArrowUp):sp>1;v.clickT-=dt*(pedal?sp*1.6:sp*3.2);if(sp>.6&&v.clickT<=0){v.clickT=1;const d=i===0?AUD.sfx:audOut(c.x,c.z);audNoise(.025,pedal?2400:5200,3,pedal?.05:.025,d)}return}
+    // engine model: speed through the gears gives rpm (0..1); throttle opens the filter
+    let thr=i===0?((K.KeyW||K.ArrowUp)?1:(K.KeyS||K.ArrowDown)?.4:0):clamp(sp/10,.2,.8);const G=E.gears;let g=1;while(g<G.length-1&&sp>G[g])g++;const lo=G[g-1],hi=G[g]||lo+10;
+    const rpmT=clamp(.12+.88*(sp-lo)/Math.max(1,hi-lo)*(g===1?1:.75)+(g>1?.25:0)+thr*.08,.08,1);if(i===0&&g!==v.gear&&g>v.gear)v.dip=.18;v.gear=g;v.dip=Math.max(0,(v.dip||0)-dt);
+    v.rpm+=(rpmT-(v.dip?.35:0)-v.rpm)*Math.min(1,(i===0?7:3)*dt);let f=E.f0+(E.f1-E.f0)*clamp(v.rpm,0,1);
+    if(i>0){const dx=c.x-cp.x,dz=c.z-cp.z,dd=Math.hypot(dx,dz)||1,cv=carVel(c),vr=(cv[0]*dx+cv[1]*dz)/dd;f*=clamp(343/(343+vr),.8,1.25);setPos(v.pan,c.x,(c.y||0)+.8,c.z)}
+    v.a.frequency.setTargetAtTime(f,t,.03);v.b.frequency.setTargetAtTime(f*(kind==='motorbike'?.5:1.006),t,.03);v.ga.gain.setTargetAtTime(1-E.bmix,t,.05);v.gb.gain.setTargetAtTime(E.bmix,t,.05);
+    v.lp.frequency.setTargetAtTime(E.lp0+(E.lp1-E.lp0)*(.3*v.rpm+.7*thr*v.rpm),t,.05);v.nf.frequency.setTargetAtTime(f*4,t,.05);v.ng.gain.setTargetAtTime(E.noise*(1+thr),t,.05);
+    let vol=E.g*(.45+.35*v.rpm+.2*thr);if(i===0&&v.startT&&t<v.startT)vol=0;if(i>0)vol*=1.6;v.out.gain.setTargetAtTime(vol,t,.06)});
+  // sirens: ambulances on a call and security cars chasing you (Indian wail; security faster)
+  const sir=[];for(const c of cars){const on=c.type==='amb'?AMB.some(a=>a.car===c&&(a.st==='out'||a.st==='load'||a.st==='return'&&a.load.length)):secs.includes(c);if(!on)continue;const d=(c.x-cp.x)**2+(c.z-cp.z)**2;if(d<500*500)sir.push([d,c])}sir.sort((a,b)=>a[0]-b[0]);
+  AUD.sirens.forEach((s,i)=>{const c=sir[i]&&sir[i][1];if(!c){s.g.gain.setTargetAtTime(0,t,.1);s.car=null;return}const amb=c.type==='amb',per=amb?2.6:1.1;s.ph=(s.ph+dt/per)%1;
+    const w=.5-.5*Math.cos(s.ph*Math.PI*2),f=(amb?640:700)+(amb?820:700)*w;s.o.frequency.setTargetAtTime(f,t,.02);s.o2.frequency.setTargetAtTime(f*1.5,t,.02);setPos(s.pan,c.x,2,c.z);s.g.gain.setTargetAtTime(.22,t,.1);s.car=c});
+  // tyres, wind and surface rumble for your own vehicle
+  let scr=0,wind=0,rum=0;if(pc){const sp=Math.abs(pc.speed),side=Math.hypot(pc.kvx||0,pc.kvz||0);if(!pc.kind||pc.kind==='motorbike'||pc.kind==='scooter'){scr=clamp((side-2.5)/6,0,1);if(K.Space&&sp>7)scr=Math.max(scr,clamp((sp-7)/15,0,.9));if(Math.abs(pc.spin||0)>1.2)scr=Math.max(scr,.6)}
+    if((pc.y||0)>.3)scr=0;const v=cellAt(pc.x,pc.z);if(!isRoad(v)&&v!==8&&(pc.y||0)<.3)rum=clamp(sp/14,0,1);wind=clamp((sp-8)/30,0,1)*.6+((pc.y||0)>1?.4:0)}
+  else if(P.mode==='foot'&&P.ko>0)wind=clamp(Math.hypot(P.fx||0,P.fz||0)/12,0,.6);
+  AUD.screech.g.gain.setTargetAtTime(scr*.22,t,.04);AUD.wind.g.gain.setTargetAtTime(wind*.18,t,.15);AUD.wind.fl.frequency.setTargetAtTime(400+wind*900,t,.2);AUD.rumble.g.gain.setTargetAtTime(rum*.35,t,.08);
+  // distant traffic: more on busy roads in the day, almost nothing at 3 am
+  let busy=0;for(const n of near.slice(4,30))busy+=1/(1+n[0]/2500);const h=DN.t,day=h>7&&h<22?1:h>5&&h<23?.5:.15;AUD.traffic.g.gain.setTargetAtTime(Math.min(.18,busy*.03)*day,t,.5)}
+
+{const bind=(id,k)=>{const el=$(id);if(!el)return;el.value=Math.round(AUD.vol[k]*100);el.addEventListener('input',()=>{AUD.vol[k]=el.value/100;audSave();audApplyVol()})};bind('vEng','eng');bind('vSir','sir');bind('vMus','mus');
+  const sb=$('sndT');if(sb){const lab=()=>sb.textContent='Sound: '+(AUD.on?'On':'Off');lab();sb.addEventListener('click',()=>{AUD.on=!AUD.on;lab();audSave();audApplyVol()})}}
+function horn(){if(P.mode!=='car')return;audHorn(audKind(P.car));for(const p of peds)if(upright(p)&&p.st!=='fight'&&Math.hypot(p.x-P.car.x,p.z-P.car.z)<26){p.st='flee';p.t=4}}
 const pos=()=>P.mode==='car'?P.car:P;
 function addWanted(n){P.wanted=clamp(P.wanted+n,0,5);P.cool=0}
 
@@ -737,9 +820,9 @@ function nearestCar(){let best=null,bd=4.6;for(const c of cars){if(c.type==='amb
 function toggleCar(){if(P.ko>0||P.gu>0)return;if(P.mode==='car'){const c=P.car;if(c.kind){unseat(c);c.lean=0}const sd=c.kind?1.1:2.3;const o={x:c.x+Math.cos(c.h)*sd,z:c.z-Math.sin(c.h)*sd};P.y=c.y||0;P.vy=0;collide(o,.5,P.y);P.x=o.x;P.z=o.z;P.mode='foot';P.car=null;c.speed*=.3;P.ch.g.visible=true;return}
   const c=nearestCar();if(!c)return;if(c.type==='sec'){addWanted(2);const i=secs.indexOf(c);if(i>=0)secs.splice(i,1);const s=SEC.find(s=>s.car===c);if(s){s.car=null;s.st='lost';s.t=90}c.type='civ';c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0)}
   if(c.driver){c.driver=false;const p=spawnPed(c.x+Math.cos(c.h)*(c.kind?1.3:2.4),c.z-Math.sin(c.h)*(c.kind?1.3:2.4),true);p.t=6;if(c.kind&&c.riderLook){scene.remove(p.ch.g);p.ch=makeChar(c.riderLook);unseat(c);say(p,pick(['My '+BK[c.kind].name+'!','Chor! Chor!','Hey! Give it back!']))}addWanted(1);banner('',c.kind?'Hey! That is my '+BK[c.kind].name+'!':'Hey! That is my car!','#fff',1.4)}
-  c.ai=null;P.mode='car';P.car=c;P.ch.g.visible=false;if(c.kind)seatRider(c,PLOOK);beep(c.kind==='cycle'?900:160,c.kind==='cycle'?.06:.15,'triangle',.05)}
+  c.ai=null;P.mode='car';P.car=c;P.ch.g.visible=false;if(c.kind)seatRider(c,PLOOK);audIgnition(audKind(c))}
 // falling off a bike: the rider is thrown, the bike skids on
-function ejectPlayer(c,sp){unseat(c);const v=carVel(c);P.mode='foot';P.car=null;P.ch.g.visible=true;P.x=c.x;P.z=c.z;P.y=c.y||0;P.fy=0;launchBody(P,v[0]*.7,v[1]*.7,2.5+Math.min(6,sp*.3),-(3+sp*.25),true);P.hp-=Math.round(5+sp*1.4);P.hurt=1;c.lean=0;beep(80,.25,'square',.08)}
+function ejectPlayer(c,sp){unseat(c);const v=carVel(c);P.mode='foot';P.car=null;P.ch.g.visible=true;P.x=c.x;P.z=c.z;P.y=c.y||0;P.fy=0;launchBody(P,v[0]*.7,v[1]*.7,2.5+Math.min(6,sp*.3),-(3+sp*.25),true);P.hp-=Math.round(5+sp*1.4);P.hurt=1;c.lean=0;audImpact(c.x,c.z,sp,true)}
 function punch(){if(P.mode!=='foot'||P.punch>0)return;P.punch=.28;beep(110,.08,'square',.05);const fx=Math.sin(P.h),fz=Math.cos(P.h);
   for(const p of peds){if(!upright(p))continue;const dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz);if(d<1.8&&(dx*fx+dz*fz)/d>.2){knock(p,false);addWanted(1);beep(70,.2,'square',.07);break}}}
 function kick(){if(P.mode!=='foot'||P.punch>0||P.ko>0||P.gu>0)return;P.punch=.45;P.kickT=.45;beep(95,.1,'square',.05);const fx=Math.sin(P.h),fz=Math.cos(P.h);
@@ -792,7 +875,7 @@ function follow(c,dt,q,vmax,siren){const r=c.route;if(c.stuck>1.5&&!(c.backT>0))
   if(Math.abs(df)<1.1)tgt=Math.min(tgt,avoid(c,dt,df,Math.hypot(w[0]-c.x,w[1]-c.z)));
   const ob=obstacleGap(c,q);if(ob.gap<1e8)tgt=Math.min(tgt,Math.max(0,(ob.gap-2.5)/.9));
   if(siren&&ob.who&&ob.gap<10&&Math.abs(ob.who.speed)<3&&!sh){c.slowT=(c.slowT||0)+dt;if(c.slowT>1.5){c.sh=3.6;c.shT=4;c.slowT=0}}
-  if(tgt<.3&&siren&&c.wait>2&&P.mode==='foot'&&Math.hypot(P.x-c.x,P.z-c.z)<9&&((c.wait*3)|0)%4===0&&(((c.wait-dt)*3)|0)%4!==0)beep(520,.25,'sawtooth',.04);
+  if(tgt<.3&&siren&&c.wait>2&&(c.honkT||0)<performance.now()&&(ob.who||P.mode==='foot'&&Math.hypot(P.x-c.x,P.z-c.z)<10)){audHorn(audKind(c),c.x,c.z);c.honkT=performance.now()+4000}
   if(tgt<.3){c.wait=(c.wait||0)+dt;if((ob.stat||siren&&ob.who&&Math.abs(ob.who.speed)<3)&&ob.gap<14&&c.wait>(siren?1.2:3)&&!sh){c.sh=3.6;c.shT=4}
     const o=ob.who;if(c.wait>4&&o&&o.ai&&o.type==='civ'&&!(o.backT>0)&&(c.wait|0)%5===4){o.backT=1.8;o.ai.sh=-2.6;o.ai.shT=4}
     if(c.wait>3&&ob.gap<1.6&&!(c.backT>0)&&((c.wait*2)|0)%8===6){c.backT=1.1;c.sh=3.6;c.shT=5}
@@ -1172,7 +1255,7 @@ function bikeAnim(c,dt){const r=c.rider;if(!r)return;if(c.kind==='cycle'){c.ped=
 // ---- music drifting out of Gilly's at night
 let musT=0,musStep=0,musGain=null;
 function updMusic(q){if(!actx)return;const d=Math.hypot(q.x-(668+8),q.z-(-650)),v=clamp(1-d/120,0,1)*(.12*DN.night+.025);
-  if(!musGain){musGain=actx.createGain();const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;musGain.connect(lp);lp.connect(actx.destination)}
+  if(!musGain){musGain=actx.createGain();const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;musGain.connect(lp);lp.connect(AUD.ready?AUD.mus:actx.destination)}
   musGain.gain.setTargetAtTime(v,actx.currentTime,.25);if(v<.003){musT=actx.currentTime;return}
   const spb=60/118/4;if(musT<actx.currentTime)musT=actx.currentTime+.02;const BASS=[55,55,65.4,49,55,73.4,65.4,49];
   while(musT<actx.currentTime+.18){const s=musStep%16,t=musT;
@@ -1215,7 +1298,7 @@ function updCows(dt,q){for(const c of COWS){const near=Math.hypot(c.x-q.x,c.z-q.
       const d=Math.hypot(dx,dz)||1,nx=dx/d,nz=dz/d,vv=carVel(v),vn=vv[0]*nx+vv[1]*nz;if(vn<=0)continue;const j=1.35*vn/(1+1/2.5);
       setCarVel(v,vv[0]-nx*j,vv[1]-nz*j);v.spin=(v.spin||0)+clamp((Math.sin(v.h)*nz-Math.cos(v.h)*nx)*vn*.08,-2,2);v.hvy=Math.max(v.hvy||0,Math.min(2.5,vn*.15));if(v.ai)v.daze=Math.max(v.daze||0,1.5);
       c.kvx+=nx*j/2.5;c.kvz+=nz*j/2.5;c.st='startled';c.t=2.5;c.tx=c.x+nx*10;c.tz=c.z+nz*10;cowMoo(c,near*.3);
-      if(v===P.car){if(v.kind&&vn>4)ejectPlayer(v,vn);else if(vn>7){P.hp-=Math.round((vn-7)*1.5);P.hurt=.3}beep(70,.25,'square',.07)}else if(v.kind&&v.rider&&vn>4)ejectRider(v,vv[0],vv[1],vn)}
+      if(v===P.car){if(v.kind&&vn>4)ejectPlayer(v,vn);else if(vn>7){P.hp-=Math.round((vn-7)*1.5);P.hurt=.3}audImpact(c.x,c.z,vn,false)}else if(v.kind&&v.rider&&vn>4)ejectRider(v,vv[0],vv[1],vn)}
     // people can't walk through a cow either
     for(const o of P.mode==='foot'?[P]:[]){const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz);if(d<1.35&&d>1e-4){o.x=c.x+dx/d*1.35;o.z=c.z+dz/d*1.35;if(near<3&&rnd()<.01)cowMoo(c,near)}}
     for(const o of peds){if(!upright(o))continue;const dx=o.x-c.x,dz=o.z-c.z;if(Math.abs(dx)>1.4||Math.abs(dz)>1.4)continue;const d=Math.hypot(dx,dz);if(d<1.35&&d>1e-4){o.x=c.x+dx/d*1.35;o.z=c.z+dz/d*1.35}}}}
@@ -1284,7 +1367,7 @@ function throwPerson(o,c,isP){const v=carVel(c),dx=o.x-c.x,dz=o.z-c.z,d=Math.hyp
   // legs are swept, so the body pivots backwards over the bonnet and is carried along
   launchBody(o,v[0]*.78+nx*(1.5+vn*.3),v[1]*.78+nz*(1.5+vn*.3),2.2+Math.min(8.5,sp*.42),-(2.6+sp*.27),isP);
   if(isP){P.hp-=Math.round(8+sp*1.6);P.hurt=1}else hurt(o,10+sp*4,c===P.car)
-  setCarVel(c,v[0]*.88,v[1]*.88);c.hvy=Math.max(c.hvy||0,Math.min(1.6,sp*.08));beep(70+Math.min(60,sp*3),.2,'square',.08);return sp}
+  setCarVel(c,v[0]*.88,v[1]*.88);c.hvy=Math.max(c.hvy||0,Math.min(1.6,sp*.08));audImpact(o.x,o.z,sp*.8,false);return sp}
 function poseBody(o,ch,air){const g=ch.g;g.rotation.order='YXZ';g.rotation.y=o.yaw;g.rotation.x=o.ta;g.rotation.z=0;
   const s=Math.sin(o.ta),c=Math.cos(o.ta);g.position.set(o.x-s*Math.sin(o.yaw),o.fy-c,o.z-s*Math.cos(o.yaw));
   if(air){const w=o.t0*17;ch.la.rotation.set(-2.5+Math.sin(w)*.6,0,-.55);ch.ra.rotation.set(-2.3+Math.cos(w*1.1)*.6,0,.55);ch.ll.rotation.set(.55+Math.sin(w*.9)*.45,0,-.18);ch.rl.rotation.set(-.35+Math.cos(w)*.45,0,.18)}
@@ -1321,9 +1404,9 @@ function crowd(dt){const L=[];for(const p of peds)if(upright(p))L.push(p);const 
 // ---------- physics helpers
 function moveCar(c,dt){c.x+=Math.sin(c.h)*c.speed*dt;c.z+=Math.cos(c.h)*c.speed*dt;slide(c,dt);const imp=Math.abs(c.speed),me=c===P.car||c.y>.01||c.vy>0;const bx=c.x,bz=c.z;const hit=me?collide(c,c.cr||1.9,c.y,.45):collide(c,c.cr||1.9);
   if(hit){let nx=c.x-bx,nz=c.z-bz;const l=Math.hypot(nx,nz);if(l>1e-4){nx/=l;nz/=l;const v=carVel(c),vn=v[0]*nx+v[1]*nz;if(vn<0){setCarVel(c,v[0]-(1+REST*.7)*vn*nx,v[1]-(1+REST*.7)*vn*nz);c.spin=(c.spin||0)+clamp((Math.sin(c.h)*nz-Math.cos(c.h)*nx)*vn*.12,-2.5,2.5)}}}
-  if(me){const gh=groundAt(c.x,c.z,c.y,.45);if(gh>=c.y-.3&&c.vy<=.5+Math.max(0,(gh-c.y)/dt)){c.vy=Math.max(0,(gh-c.y)/Math.max(dt,1e-3));c.y=gh;c.air=0}else{c.air=(c.air||0)+dt;c.vy-=22*dt;c.y+=c.vy*dt;if(c.y<=gh){if(c.vy<-20&&c===P.car){P.hp-=Math.round((-c.vy-20)*2);P.hurt=.3;beep(50,.3,'sawtooth',.08)}else if(c.air>.6)beep(90,.12,'square',.05);if(c===P.car&&c.air>.9&&c.vy<-6)banner('STUNT!','Air time '+c.air.toFixed(1)+' s','#ffcc2e');c.y=gh;c.vy=0}}}
+  if(me){const gh=groundAt(c.x,c.z,c.y,.45);if(gh>=c.y-.3&&c.vy<=.5+Math.max(0,(gh-c.y)/dt)){c.vy=Math.max(0,(gh-c.y)/Math.max(dt,1e-3));c.y=gh;c.air=0}else{c.air=(c.air||0)+dt;c.vy-=22*dt;c.y+=c.vy*dt;if(c.y<=gh){if(c===P.car&&c.air>.25)audLand(-c.vy);if(c.vy<-20&&c===P.car){P.hp-=Math.round((-c.vy-20)*2);P.hurt=.3}if(c===P.car&&c.air>.9&&c.vy<-6)banner('STUNT!','Air time '+c.air.toFixed(1)+' s','#ffcc2e');c.y=gh;c.vy=0}}}
   if(hit&&c===P.car&&c.kind&&imp>7){ejectPlayer(c,imp)}
-  if(hit){if(c===P.car&&imp>16&&!c.kind){P.hp-=Math.round(imp/3);P.hurt=.3;beep(60,.25,'sawtooth',.08)}else if(c===P.car&&imp>5)beep(90,.12,'square',.05);c.stuck+=dt}else c.stuck=Math.max(0,c.stuck-dt*.5);
+  if(hit){if(c===P.car&&imp>16&&!c.kind){P.hp-=Math.round(imp/3);P.hurt=.3}if(c===P.car&&imp>3)audImpact(c.x,c.z,imp*.9);c.stuck+=dt}else c.stuck=Math.max(0,c.stuck-dt*.5);
   c.g.position.set(c.x,(c.y||0)+(c.hy||0),c.z);c.g.rotation.order='YXZ';c.g.rotation.y=c.h;c.g.rotation.x=me?-clamp((c.vy||0)*.045,-.55,.55):0;if(c.kind)bikeAnim(c,dt);c.g.rotation.z=(c.roll||0)+(c.lean||0)}
 function aheadBlocked(c,ox,oz,len=8){const fx=Math.sin(c.h),fz=Math.cos(c.h),ax=ox-c.x,az=oz-c.z,al=ax*fx+az*fz;return al>0&&al<len&&Math.abs(ax*fz-az*fx)<2.3}
 
@@ -1437,7 +1520,7 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
   // collisions between cars, and cars vs people
   for(let i=0;i<cars.length;i++){const a=cars[i];for(let j=i+1;j<cars.length;j++){const b=cars[j];if(Math.abs(b.x-a.x)>4.8||Math.abs(b.z-a.z)>4.8)continue;if(Math.abs((a.y||0)-(b.y||0))>1.4)continue;
       const h=carHit(a,b);if(!h)continue;const mine=a===P.car||b===P.car;a.parked=!a.ai&&a!==P.car&&a.type!=='sec';b.parked=!b.ai&&b!==P.car&&b.type!=='sec';const vn=resolveCars(a,b,h);
-      if(mine&&vn>2){if(a.type==='sec'||b.type==='sec')addWanted(1);if(vn>7){P.hp-=Math.round((vn-7)*1.6);P.hurt=.3}beep(Math.max(40,120-vn*4),.25,'sawtooth',Math.min(.12,.03+vn*.006))}
+      if(mine&&vn>2){if(a.type==='sec'||b.type==='sec')addWanted(1);if(vn>7){P.hp-=Math.round((vn-7)*1.6);P.hurt=.3}audImpact(a.x,a.z,vn*1.4)}else if(vn>3)audImpact(a.x,a.z,vn)
       for(const c of[a,b]){c.g.position.set(c.x,(c.y||0)+(c.hy||0),c.z);c.g.rotation.y=c.h}}
     const av=carVel(a),asp=Math.hypot(av[0],av[1]);if(asp<.8)continue;
     for(const p of peds)if(upright(p)&&Math.abs(p.x-a.x)<3&&Math.abs(p.z-a.z)<3&&inCar(a,p.x,p.z,.4)){
@@ -1481,7 +1564,7 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
   $('loc').lastChild.textContent=P.mode==='car'?Math.round(Math.abs(P.car.speed)*3.6)+' km/h':'';
   if(bt>0){bt-=dt;if(bt<=0)$('banner').classList.remove('on')}drawMap()}
 let camOv=null;
-function render(dt,now){updSky(dt,now);if(camOv){camera.position.set(camOv[0],camOv[1],camOv[2]);camera.lookAt(camOv[3],camOv[4],camOv[5]);renderer.render(scene,camera);return}for(const c of clouds){c.position.x+=3*dt;if(c.position.x>1000)c.position.x=-1000}
+function render(dt,now){updSky(dt,now);try{updAudio(dt)}catch(e){}if(camOv){camera.position.set(camOv[0],camOv[1],camOv[2]);camera.lookAt(camOv[3],camOv[4],camOv[5]);renderer.render(scene,camera);return}for(const c of clouds){c.position.x+=3*dt;if(c.position.x>1000)c.position.x=-1000}
   const q=pos(),inCar=P.mode==='car',dist=inCar?11:6.5,tx=q.x,ty=(inCar?1.6+(q.y||0):1.7+P.y),tz=q.z;const cp=Math.cos(pitch);
   let cx=tx+Math.sin(yaw)*dist*cp,cy=ty+.6+Math.sin(pitch)*dist,cz=tz+Math.cos(yaw)*dist*cp;
   for(let i=1;i<=14;i++){const f=i/14,x=tx+(cx-tx)*f,y=ty+(cy-ty)*f,z=tz+(cz-tz)*f;if(solidAt(x,z,.9,y)){const g=Math.max(.15,(i-1.5)/14);cx=tx+(cx-tx)*g;cy=ty+(cy-ty)*g;cz=tz+(cz-tz)*g;break}}
@@ -1519,7 +1602,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={AUD,audHorn,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

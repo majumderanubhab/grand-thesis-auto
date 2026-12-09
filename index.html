@@ -733,11 +733,11 @@ function beep(f,d,type='square',v=.08){if(!actx)return;const o=actx.createOscill
 const AUD={on:true,vol:{eng:.8,sir:.7,mus:.8},ready:false};
 try{const s=JSON.parse(localStorage.getItem('gta_audio')||'null');if(s){AUD.on=s.on!==false;Object.assign(AUD.vol,s.vol||{})}}catch(e){}
 function audSave(){try{localStorage.setItem('gta_audio',JSON.stringify({on:AUD.on,vol:AUD.vol}))}catch(e){}}
-const ENGP={// per vehicle: pitch range, smooth sine partials (h = second partial ratio), filter, loudness, gear change speeds
-  car:{f0:42,f1:120,h:2,bmix:.3,lp0:220,lp1:520,g:.17,noise:.05,gears:[0,8,16,25,36,60]},
-  amb:{f0:36,f1:100,h:2,bmix:.35,lp0:200,lp1:450,g:.17,noise:.06,gears:[0,7,14,22,32,60]},
-  scooter:{f0:70,f1:190,h:2,bmix:.25,lp0:300,lp1:700,g:.15,noise:.03,gears:[0,30]},
-  motorbike:{f0:38,f1:115,h:.5,bmix:.45,lp0:220,lp1:560,g:.19,noise:.05,gears:[0,7,13,19,26,60]},
+const ENGP={// per vehicle: pitch range (Hz, kept where small speakers play cleanly), second partial ratio h and mix, filter, loudness, throb depth, gear change speeds
+  car:{f0:70,f1:150,h:2,bmix:.4,lp0:300,lp1:520,g:.09,am:.25,noise:.02,gears:[0,8,16,25,36,60]},
+  amb:{f0:62,f1:130,h:2,bmix:.45,lp0:280,lp1:480,g:.09,am:.3,noise:.02,gears:[0,7,14,22,32,60]},
+  scooter:{f0:95,f1:175,h:2,bmix:.35,lp0:330,lp1:520,g:.07,am:.15,noise:.01,gears:[0,30]},
+  motorbike:{f0:75,f1:150,h:1.5,bmix:.4,lp0:300,lp1:500,g:.1,am:.4,noise:.02,gears:[0,7,13,19,30,60]},
   cycle:{f0:0,f1:0,g:0,noise:0}};
 function audKind(c){return c.kind||(c.type==='amb'?'amb':'car')}
 function audInit(){if(AUD.ready||!actx)return;const A=actx;AUD.ready=true;
@@ -748,7 +748,7 @@ function audInit(){if(AUD.ready||!actx)return;const A=actx;AUD.ready=true;
   const loopNoise=(buf)=>{const s=A.createBufferSource();s.buffer=buf;s.loop=true;s.start(A.currentTime+Math.random()*.5);return s};AUD.loopNoise=loopNoise;
   // engine voices: [0] is always the player's vehicle, [1..4] the nearest others
   AUD.voices=[];for(let i=0;i<5;i++){const v={a:A.createOscillator(),b:A.createOscillator(),n:loopNoise(AUD.brown),nf:A.createBiquadFilter(),ng:A.createGain(),ga:A.createGain(),gb:A.createGain(),lp:A.createBiquadFilter(),out:A.createGain(),pan:A.createPanner(),car:null,kind:null,rpm:0,gear:1,clickT:0};
-    v.a.type='sine';v.b.type='sine';v.lp.type='lowpass';v.lp.Q.value=.5;v.lp2=A.createBiquadFilter();v.lp2.type='lowpass';v.lp2.Q.value=.5;v.nf.type='lowpass';v.nf.Q.value=.3;v.nf.frequency.value=180;v.a.connect(v.ga);v.b.connect(v.gb);v.ga.connect(v.lp);v.gb.connect(v.lp);v.n.connect(v.nf);v.nf.connect(v.ng);v.ng.connect(v.lp);v.lp.connect(v.lp2);v.lp2.connect(v.out);v.out.gain.value=0;
+    v.a.type='sine';v.b.type='sine';v.lp.type='lowpass';v.lp.Q.value=.5;v.lp2=A.createBiquadFilter();v.lp2.type='lowpass';v.lp2.Q.value=.5;v.nf.type='lowpass';v.nf.Q.value=.3;v.nf.frequency.value=180;v.a.connect(v.ga);v.b.connect(v.gb);v.ga.connect(v.lp);v.gb.connect(v.lp);v.n.connect(v.nf);v.nf.connect(v.ng);v.ng.connect(v.lp);v.am=A.createGain();v.lfo=A.createOscillator();v.lfo.type='sine';v.lfoG=A.createGain();v.lfoG.gain.value=0;v.lfo.connect(v.lfoG);v.lfoG.connect(v.am.gain);v.lfo.start();v.lp.connect(v.lp2);v.lp2.connect(v.am);v.am.connect(v.out);v.out.gain.value=0;
     if(i===0){v.out.connect(AUD.eng)}else{Object.assign(v.pan,{panningModel:'equalpower',distanceModel:'linear',refDistance:4,rolloffFactor:1,maxDistance:40});v.out.connect(v.pan);v.pan.connect(AUD.eng)}
     v.a.start();v.b.start();AUD.voices.push(v)}
   // continuous effects around the player: tyre screech, wind, off-road rumble, traffic bed
@@ -794,11 +794,11 @@ function updAudio(dt){if(!actx||!AUD.on&&AUD.ready&&AUD.master.gain.value<.01)re
     // engine model: speed through the gears gives rpm (0..1); throttle opens the filter
     let thr=i===0?((K.KeyW||K.ArrowUp)?1:(K.KeyS||K.ArrowDown)?.4:0):clamp(sp/10,.2,.8);const G=E.gears;let g=v.car===v.gc&&v.gear?v.gear:1;v.gc=v.car;while(g<G.length-1&&sp>G[g])g++;while(g>1&&sp<G[g-1]-3)g--;const lo=G[g-1],hi=G[g]||lo+10;
     const rpmT=clamp(.12+.88*(sp-lo)/Math.max(1,hi-lo)*(g===1?1:.75)+(g>1?.25:0)+thr*.08,.08,1);if(i===0&&g!==v.gear&&g>v.gear)v.dip=.18;v.gear=g;v.dip=Math.max(0,(v.dip||0)-dt);
-    v.rpm+=(rpmT-(v.dip?.35:0)-v.rpm)*Math.min(1,(i===0?7:3)*dt);let f=E.f0+(E.f1-E.f0)*clamp(v.rpm,0,1);
+    v.rpm+=(rpmT-(v.dip?.35:0)-v.rpm)*Math.min(1,(i===0?4:3)*dt);const rr=clamp(v.rpm,0,1);let f=E.f0+(E.f1-E.f0)*(1-(1-rr)*(1-rr));
     if(i>0){const dx=c.x-cp.x,dz=c.z-cp.z,dd=Math.hypot(dx,dz)||1,cv=carVel(c),vr=(cv[0]*dx+cv[1]*dz)/dd;f*=clamp(343/(343+vr),.8,1.25);setPos(v.pan,c.x,(c.y||0)+.8,c.z)}
-    v.a.frequency.setTargetAtTime(f,t,.03);v.b.frequency.setTargetAtTime(f*E.h,t,.03);v.ga.gain.setTargetAtTime(1-E.bmix,t,.05);v.gb.gain.setTargetAtTime(E.bmix,t,.05);
+    v.a.frequency.setTargetAtTime(f,t,.03);v.b.frequency.setTargetAtTime(f*E.h,t,.03);v.lfo.frequency.setTargetAtTime(f*.5,t,.05);v.lfoG.gain.setTargetAtTime(E.am,t,.1);v.ga.gain.setTargetAtTime(1-E.bmix,t,.05);v.gb.gain.setTargetAtTime(E.bmix,t,.05);
     {const lf=(E.lp0+(E.lp1-E.lp0)*(.3*v.rpm+.7*thr*v.rpm))*(.45+.55*clamp(sp/6,0,1));v.lp2.frequency.setTargetAtTime(lf*1.4,t,.08)}v.lp.frequency.setTargetAtTime((E.lp0+(E.lp1-E.lp0)*(.3*v.rpm+.7*thr*v.rpm))*(.45+.55*clamp(sp/6,0,1)),t,.08);v.ng.gain.setTargetAtTime(E.noise*(1+thr),t,.05);
-    const mov=clamp(sp/6,0,1);let vol=E.g*(.25+.3*v.rpm+.2*thr)*(.35+.65*mov);if(i===0&&v.startT&&t<v.startT)vol=0;if(i>0)vol*=.8;v.out.gain.setTargetAtTime(vol,t,.06)});
+    const mov=clamp(sp/6,0,1);let vol=E.g*(.5+.25*v.rpm+.25*thr)*(.4+.6*mov);if(i===0&&v.startT&&t<v.startT)vol=0;if(i>0)vol*=.8;v.out.gain.setTargetAtTime(vol,t,.06)});
   // footsteps for you on foot: a natural cadence (about 2 steps a second walking, 3 running), crisp on roads and paths, soft on grass
   if(P.mode==='foot'){const gh=groundAt(P.x,P.z,P.y),onG=P.y<=gh+.05,sp=Math.hypot(P.vx||0,P.vz||0),lx=AUD.fx??P.x,lz=AUD.fz??P.z,moved=Math.hypot(P.x-lx,P.z-lz)>.01;AUD.fx=P.x;AUD.fz=P.z;
     if(onG&&AUD.wasAir&&(AUD.airT||0)>.25)audStep(true,1);AUD.airT=onG?0:(AUD.airT||0)+dt;AUD.wasAir=!onG;
@@ -808,7 +808,7 @@ function updAudio(dt){if(!actx||!AUD.on&&AUD.ready&&AUD.master.gain.value<.01)re
   let scr=0,wind=0,rum=0;if(pc){const sp=Math.abs(pc.speed),side=Math.hypot(pc.kvx||0,pc.kvz||0);if(!pc.kind||pc.kind==='motorbike'||pc.kind==='scooter'){scr=clamp((side-2.5)/6,0,1);if(K.Space&&sp>7)scr=Math.max(scr,clamp((sp-7)/15,0,.9));if(Math.abs(pc.spin||0)>1.2)scr=Math.max(scr,.6)}
     if((pc.y||0)>.3)scr=0;wind=clamp((sp-22.2)/18,0,1)*.6}// wind only above 80 km/h; no off-road rumble
   
-  AUD.screech.g.gain.setTargetAtTime(scr*.1,t,.04);AUD.wind.g.gain.setTargetAtTime(wind*.22,t,.25);AUD.wind.fl.frequency.setTargetAtTime(300+wind*400,t,.3);AUD.rumble.g.gain.setTargetAtTime(rum*.35,t,.08);
+  AUD.screech.g.gain.setTargetAtTime(scr*.1,t,.04);AUD.rumble.g.gain.setTargetAtTime(rum*.35,t,.08);
   // distant traffic: more on busy roads in the day, almost nothing at 3 am
   let busy=0;for(const n of near.slice(4,30))busy+=1/(1+n[0]/2500);const h=DN.t,day=h>7&&h<22?1:h>5&&h<23?.5:.15;AUD.traffic.g.gain.setTargetAtTime(0,t,.5)}
 

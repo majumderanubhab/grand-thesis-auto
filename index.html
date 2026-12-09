@@ -806,8 +806,8 @@ function updAudio(dt){if(!actx||!AUD.on&&AUD.ready&&AUD.master.gain.value<.01)re
     const k=Math.floor((P.ph||0)/Math.PI-.5);if(onG&&!(P.ko>0)&&sp>.6&&moved&&AUD.legK!==undefined&&k!==AUD.legK){const v=cellAt(P.x,P.z);audStep(isRoad(v)||v===8||P.y>.4,sp>7?.9:.65)}AUD.legK=k}else{AUD.fx=undefined;AUD.legK=undefined}
   // tyres, wind and surface rumble for your own vehicle
   let scr=0,wind=0,rum=0;if(pc){const sp=Math.abs(pc.speed),side=Math.hypot(pc.kvx||0,pc.kvz||0);if(!pc.kind||pc.kind==='motorbike'||pc.kind==='scooter'){scr=clamp((side-2.5)/6,0,1);if(K.Space&&sp>7)scr=Math.max(scr,clamp((sp-7)/15,0,.9));if(Math.abs(pc.spin||0)>1.2)scr=Math.max(scr,.6)}
-    if((pc.y||0)>.3)scr=0;const v=cellAt(pc.x,pc.z);if(!isRoad(v)&&v!==8&&(pc.y||0)<.3)rum=clamp(sp/14,0,1);wind=clamp((sp-8)/30,0,1)*.6+((pc.y||0)>1?.4:0)}
-  else if(P.mode==='foot'&&P.ko>0)wind=clamp(Math.hypot(P.fx||0,P.fz||0)/12,0,.6);
+    if((pc.y||0)>.3)scr=0;wind=clamp((sp-22.2)/18,0,1)*.6}// wind only above 80 km/h; no off-road rumble
+  
   AUD.screech.g.gain.setTargetAtTime(scr*.1,t,.04);AUD.wind.g.gain.setTargetAtTime(wind*.22,t,.25);AUD.wind.fl.frequency.setTargetAtTime(300+wind*400,t,.3);AUD.rumble.g.gain.setTargetAtTime(rum*.35,t,.08);
   // distant traffic: more on busy roads in the day, almost nothing at 3 am
   let busy=0;for(const n of near.slice(4,30))busy+=1/(1+n[0]/2500);const h=DN.t,day=h>7&&h<22?1:h>5&&h<23?.5:.15;AUD.traffic.g.gain.setTargetAtTime(0,t,.5)}

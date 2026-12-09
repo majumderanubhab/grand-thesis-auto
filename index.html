@@ -314,7 +314,7 @@ WD.b.forEach(b=>{const f=obb(b.p),A=area(b.p);let L=f.L,W=f.W;const ang=Math.ata
 WD.b.sort((a,b)=>(b.name?1:0)-(a.name?1:0)||(b.n.some(n=>n===100||n===85||n===34||n===52)?1:0)-(a.n.some(n=>n===100||n===85||n===34||n===52)?1:0)||area(b.p)-area(a.p));
 WD.b=WD.b.filter(b=>{const q=settle(b.p);if(!q){DROPPED.push(b.name||b.n.join());return false}b.p=q;PLACED.push(q);return true});
 WD.b.forEach((b,i)=>{const st=styleOf(b),a=area(b.p);let h=st==='modern'?(a<500?10:a<1600?15:20):st==='newhostel'?15:(b.c==='food'||b.c==='bank')&&a<400?5:10;
-  for(const n of b.n)if(HEIGHT[n])h=HEIGHT[n];const custom=b.n.some(n=>CUSTOM.has(n));let top=h;
+  for(const n of b.n)if(HEIGHT[n])h=HEIGHT[n];if(!b.n.length&&b.c==='nonac'){const[qx,qz]=centroid(b.p);if(qx>228&&qx<280&&qz>606&&qz<636){h=5;b.name=b.name||'Prakruti'}}const custom=b.n.some(n=>CUSTOM.has(n));let top=h;
   if(!custom)top=dressed(b.p,st,h);addPoly(b.p,h);const[cx,cz]=centroid(b.p);BLD.push({name:b.name,n:b.n,c:b.c,p:b.p,cx,cz,h,st,r:Math.sqrt(a)/2+22});
   if(b.name&&!custom)labels.push([b.name,cx,top+4,cz,0])});
 for(const p of WD.places){PL.push({name:p.name,n:p.n,x:p.p[0],z:p.p[1]});labels.push([p.name,p.p[0],p.n>=169?9:6,p.p[1],0])}
@@ -433,13 +433,13 @@ if(CP){const _seed=seed;const f0=obb(CP.p),Lb=56,D=14,cx=163+4.5+3+31+D/2,cz=f0.
   const td=67,tb=-11.5-td/2,BL=21,FL=3.6,NF=4,BRK=new THREE.MeshLambertMaterial({map:mk(16,g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const m=y%4===3||(x+((y>>2)%2?4:0))%8===7;g.fillStyle=m?'#d8c9b4':sh([196,92,58],1+(rnd()-.5)*.12);g.fillRect(x,y,1,1)}})});
   const wT=new THREE.MeshLambertMaterial({map:mk(16,g=>{g.fillStyle='#2e3a40';g.fillRect(0,0,16,16);g.fillStyle='#f4f3ef';g.fillRect(0,0,16,1);g.fillRect(0,15,16,1);for(const x of[0,5,10,15])g.fillRect(x,0,1,16)})});
   const winP=(a,b,y,rot)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.5),wT);const[x,z]=W2(a,b);p.position.set(x,y,z);p.rotation.y=rot;scene.add(p)};
-  const BLK=[-(5+BL/2),5+BL/2];
-  for(const ac of BLK){ex(F(ac,tb,BL,td),0,NF*FL+.6,BRK,FLAT);for(let k=0;k<=NF;k++)ex(F(ac,tb,BL+.6,td+.6),k*FL-.05,.5,WHT,WHT);
+  const BLK=[[-18.5,20],[9.75,18.5]];
+  for(const[ac,BL]of BLK){ex(F(ac,tb,BL,td),0,NF*FL+.6,BRK,FLAT);for(let k=0;k<=NF;k++)ex(F(ac,tb,BL+.6,td+.6),k*FL-.05,.5,WHT,WHT);
     for(const a of[ac-BL/2,ac,ac+BL/2])for(const b of[tb-td/2,tb+td/2])B(a,0,b,.7,NF*FL+.6,.7,WHT);for(let b=tb-td/2+8.4;b<tb+td/2-1;b+=8.4)for(const a of[ac-BL/2,ac+BL/2])B(a,0,b,.7,NF*FL+.6,.7,WHT);
     for(let k=0;k<NF;k++){const y=k*FL+FL*.55;for(const a of[ac-5.25,ac+5.25]){winP(a,tb-td/2-.02,y,fy+Math.PI);winP(a,tb+td/2+.02,y,fy)}
       for(let b=tb-td/2+4.2;b<tb+td/2;b+=8.4)for(const s of[-1,1])winP(ac+s*(BL/2+.02),b,y,ry+s*Math.PI/2)}}
   // raised deck with railing, canopy and an outside stair in the gap, off the south block
-  {const a0=5,dw=4.2,da=a0-dw/2,b0=tb+td/2-3,b1=b0-18,dl=b0-b1,bm=(b0+b1)/2;ex(F(da,bm,dw,dl),0,1.3,M(0x8d8a84));
+  {const a0=.5,dw=4.2,da=a0-dw/2,b0=tb+td/2-3,b1=b0-18,dl=b0-b1,bm=(b0+b1)/2;ex(F(da,bm,dw,dl),0,1.3,M(0x8d8a84));
    for(let b=b1;b<=b0+.01;b+=1.2)B(da-dw/2+.1,1.3,b,.08,1.1,.08,M(0x222222));B(da-dw/2+.1,2.35,bm,.08,.08,dl,M(0x222222));
    for(let k=0;k<6;k++)B(da,0,b1-.25-k*.45,dw-.4,1.3-k*.22,.45,M(0x8d8a84));B(da,FL+.2,bm,dw+.6,.15,dl+1,ORG);CPF.deck=F(da,bm,dw,dl)}
   // ---- forecourt: paved apron, one straight path to the portico, kerbed lawns, parking strip along the road
@@ -452,7 +452,7 @@ if(CP){const _seed=seed;const f0=obb(CP.p),Lb=56,D=14,cx=163+4.5+3+31+D/2,cz=f0.
   for(const a of[-17.5,-12.1,-6.7,6.7,14.8,20.2]){const[x,z]=W2(a+1.35,yb-pkD/2+.3);CPF.park.push({x,z,h:fy+Math.PI})}
   // collision
   addPoly(F(0,0,Lb+1.2,D+1.2),8);addPoly(F(0,D/2+PB/2,PW,PB+.4),8);for(const s of[-1,1])addPoly(F(s*EA,1.1,EW,D+2.4),8);for(const a of[-4,-1.6,1.6,4]){const[x,z]=W2(a,pz-.4);addPoly([[x-.35,z-.35],[x+.35,z-.35],[x+.35,z+.35],[x-.35,z+.35]],4.4)}
-  for(const ac of BLK)addPoly(F(ac,tb,BL,td),NF*FL+.6);addPoly(CPF.deck,1.3,true);
+  for(const[ac,bl]of BLK)addPoly(F(ac,tb,bl,td),NF*FL+.6);addPoly(CPF.deck,1.3,true);
   labels.push(['CPDM',cx-12,22,cz,0]);seed=_seed}
 
 // ---------- JN Tata Auditorium: 750-seat hall with an open-air amphitheatre on its terrace, reached by wide stairs

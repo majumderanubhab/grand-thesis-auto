@@ -392,16 +392,58 @@ if(MB){const f=obb(MB.p),[sx,sz]=WD.statue;let{ux,uz}=f;if(-uz*(sx-f.cx)+ux*(sz-
   // forecourt path from the memorial to the entrance
   {const p=[W2(-3,zf+1.4),W2(3,zf+1.4),[WD.statue[0]+ux*3,WD.statue[1]+uz*3],[WD.statue[0]-ux*3,WD.statue[1]-uz*3]];const sh2=new THREE.Shape(p.map(([x,z])=>new THREE.Vector2(x,-z)));const m=new THREE.Mesh(new THREE.ShapeGeometry(sh2),M(0xc8b48c));m.rotation.x=-Math.PI/2;m.position.y=.09;scene.add(m)}}
 
-// ---------- CPDM (from photos): long single-storey heritage block, off-white walls with tall windows, red-tile hipped roof,
-// stone-pillared verandah and a raised gabled entrance bay
-const CP=byN(34);
-if(CP){const f=obb(CP.p);let{ux,uz}=f;const fr=s=>{let n=0;for(let d=f.W/2+2;d<f.W/2+30;d+=2)if(isRoad(cellAt(f.cx-uz*s*d,f.cz+ux*s*d)))n++;return n};if(fr(-1)>fr(1)){ux=-ux;uz=-uz}
-  const FF={cx:f.cx,cz:f.cz,ux,uz},F=(a,b,w,d)=>rectW(FF,a,b,w,d),L=f.L,W=Math.min(f.W,22),wall=XM.cpdm;
-  const body=F(0,-1.5,L,W-3);ex(offsetPoly(body,.4),0,.8,XM.conc);boxAt(body,0,6,wall,FLAT,false);tileRoof(body,6,1);
-  for(let x=-L/2+1;x<=L/2-1;x+=3.2)boxAt(F(x,W/2-.8,.8,.8),0,5,XM.gran,null,false);
-  const ver=F(0,W/2-2.2,L+1,4.4);ex(ver,5,.4,XM.tile,XM.tile);
-  const eb=F(0,W/2-1,10,6);boxAt(eb,0,8,wall,FLAT,false);{let y=8;for(const w of[11,8,5,2])boxAt(F(0,W/2-1,w,6.6),y,.9,XM.tile,null,false),y+=.9}
-  addPoly(F(0,0,L,W),6);labels.push(['CPDM',f.cx,16,f.cz,0])}
+// ---------- CPDM (from a watercolour of its front): the old "DM" block, a long single-storey cream-plastered heritage range facing
+// west across Tala Marg towards the Lecture Halls; red Mangalore-tile hipped roof with small front gables at both ends; tall white
+// mullioned windows under green sunshade hoods; a projecting centre entrance pavilion with ochre columns, wooden double doors and steps,
+// a parapet lettered "DM" under a pediment with corner urns and curved scroll shoulders; in front, brick-edged lawns, a paved strip
+// along the facade, two walkways splaying out from the steps to the road, and a leaning tree on the middle lawn.
+const CP=byN(34);let CPF=null;
+if(CP){const _seed=seed;const f0=obb(CP.p),Lb=56,D=14,cx=163+4.5+3+31+D/2,cz=f0.cz,FF={cx,cz,ux:0,uz:1},F=(a,b,w,d)=>rectW(FF,a,b,w,d),nx=-FF.uz,nz=FF.ux,W2=(a,b)=>[cx+FF.ux*a+nx*b,cz+FF.uz*a+nz*b],ry=Math.atan2(-FF.uz,FF.ux);
+  CPF={FF,Lb,D,yard:F(0,D/2+16.5,Lb+6,33)};CP.p=F(0,0,Lb+1,D+1);
+  const plT=mk(16,(g,s)=>noise(g,s,[226,221,204],.05)),PLM=new THREE.MeshLambertMaterial({map:plT}),BAND=M(0xcfc8b5),BASE=M(0xb8ae98),GRN=M(0x2f6b47),OCH=M(0xc98a3c),WHT=M(0xf1efe8);
+  const B=(a,y,b,w,h,d,m,rot=0)=>{const o=new THREE.Mesh(geo(+w.toFixed(2),+h.toFixed(2),+d.toFixed(2)),m);const[x,z]=W2(a,b);o.position.set(x,y+h/2,z);o.rotation.y=ry;if(rot)o.rotateX(rot);o.castShadow=o.receiveShadow=true;scene.add(o);return o};
+  const winT=mk(16,(g)=>{g.fillStyle='#e9eee6';g.fillRect(0,0,16,16);g.fillStyle='#4c5f62';for(const[x,y]of[[2,2],[9,2],[2,9],[9,9]])g.fillRect(x,y,5,5);g.fillStyle='rgba(255,255,255,.25)';g.fillRect(2,2,2,5);g.fillRect(9,9,2,5)}),WIN=new THREE.MeshLambertMaterial({map:winT});
+  const doorT=mk(16,(g)=>{g.fillStyle='#a8612e';g.fillRect(0,0,16,16);g.fillStyle='#6e3a19';g.fillRect(7,0,2,16);g.fillRect(0,0,16,1);g.fillStyle='#d9b98a';for(const x of[2,10])for(const y of[2,6])g.fillRect(x,y,4,3)}),DOOR=new THREE.MeshLambertMaterial({map:doorT});
+  const H=5.8,P0=.75;// wall height above plinth top, plinth height
+  // plinth, walls, bands, roof
+  ex(F(0,0,Lb+1.2,D+1.2),0,P0,BASE);ex(F(0,0,Lb,D),P0,H,PLM);B(0,P0,D/2+.05,Lb,.45,.18,BAND);B(0,P0+H-.55,0,Lb+.5,.4,D+.5,BAND);
+  tileRoof(F(0,0,Lb,D),P0+H,1.1);
+  // windows with green sunshade hoods, front and back; pilaster strips between bays
+  const win=(a,side)=>{const b=side*(D/2+.06);B(a,P0+1.1,b,1.9,2.6,.14,WHT);const g=B(a,P0+1.25,b+side*.04,1.55,2.3,.08,WIN);if(side<0)g.rotation.y+=Math.PI;
+    const hd=B(a,P0+3.95,b+side*.45,2.4,.14,1.05,GRN);hd.rotateX(side*.42);B(a,P0+3.75,b+side*.1,2.3,.12,.2,GRN)};
+  for(const s of[-1,1])for(let k=0;k<5;k++){const a=s*(7.2+k*3.45);win(a,1);win(a,-1);B(a+s*1.72,P0,D/2+.08,.4,H-.6,.16,BAND)}
+  for(const s of[-1,1])for(const b of[-3.2,3.2]){const[x,z]=W2(s*(Lb/2+.06),b);const g=new THREE.Mesh(geo(.14,2.6,1.9),WHT);g.position.set(x,P0+2.4,z);scene.add(g);const w=new THREE.Mesh(geo(.1,2.3,1.55),WIN);w.position.set(x+s*.04*nz,P0+2.4,z);w.rotation.y=Math.PI/2;scene.add(w)}
+  // end pavilions: slightly forward, each with a small stepped front gable
+  for(const s of[-1,1]){const a=s*(Lb/2-2.6);ex(F(a,D/2+.4,5.2,.9),P0,H,PLM);B(a,P0+H-.55,D/2+.45,5.6,.4,1.1,BAND);let y=P0+H;for(const w of[5.6,4.4,3.2,2,.9]){B(a,y,D/2+.35,w,.62,1.2,PLM);y+=.62}B(a,y,D/2+.35,1.2,.25,1.3,BAND)}
+  // centre entrance pavilion
+  const PB=2.6,PW=9.4,fz=D/2+PB;ex(F(0,D/2+PB/2,PW,PB+.2),P0,H+1.3,PLM);B(0,P0+H+.75,D/2+PB/2,PW+.4,.4,PB+.6,BAND);
+  // parapet with "DM", pediment, small top block, corner piers with urns, curved scroll shoulders
+  const dmC=document.createElement('canvas');dmC.width=128;dmC.height=48;{const g=dmC.getContext('2d');g.fillStyle='#e8e3d1';g.fillRect(0,0,128,48);g.strokeStyle='#bdb49c';g.lineWidth=3;g.strokeRect(4,4,120,40);g.fillStyle='#3d3b37';g.font='700 30px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('DM',64,26)}
+  const ph=P0+H+1.15;B(0,ph,fz-.6,6.6,1.7,1.2,PLM);{const p=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.4),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(dmC)}));const[x,z]=W2(0,fz+.02);p.position.set(x,ph+.85,z);p.rotation.y=Math.atan2(nx,nz);scene.add(p)}
+  B(0,ph+1.7,fz-.6,7.2,.3,1.4,BAND);{let y=ph+2;for(const w of[6.8,5.4,4,2.6,1.2]){B(0,y,fz-.6,w,.42,1.1,PLM);y+=.42}B(0,y-.42*2,fz-.55,1.4,1.1,.4,BAND)}
+  for(const s of[-1,1]){const a=s*3.55;B(a,P0,fz+.05,.95,H+3.4,.95,PLM);B(a,P0+H+3.4,fz+.05,1.15,.3,1.15,BAND);const u=new THREE.Mesh(new THREE.SphereGeometry(.42,8,6),PLM);const[x,z]=W2(a,fz+.05);u.position.set(x,P0+H+4.15,z);u.castShadow=true;scene.add(u);B(a,P0+H+3.7,fz+.05,.5,.3,.5,BAND)
+    // scroll: a quarter-circle of steps from the pier top down and out to the roof line
+    for(let k=0;k<5;k++){const t=(k+.5)/5,r=2.2,dx=r*Math.sin(t*Math.PI/2),dy=r*Math.cos(t*Math.PI/2);B(s*(4.1+dx),P0+H+.9,fz-.5,.5,dy+.5,.7,PLM)}B(s*6.4,P0+H+.9,fz-.5,.6,.5,.8,PLM)}
+  // portico: two ochre columns, lintel, wooden double door, steps
+  for(const s of[-1,1]){const a=s*1.95;B(a,P0,fz+.9,.6,.4,.6,BAND);B(a,P0+.4,fz+.9,.42,H-1.1,.42,OCH);B(a,P0+H-.7,fz+.9,.65,.3,.65,BAND)}
+  B(0,P0+H-.45,fz+.6,5,.55,1.1,BAND);ex(F(0,fz+.55,4.6,1.3),P0,.06,BAND);
+  {const d=new THREE.Mesh(new THREE.PlaneGeometry(2.5,3.3),DOOR);const[x,z]=W2(0,fz+.03);d.position.set(x,P0+1.65,z);d.rotation.y=Math.atan2(nx,nz);scene.add(d);B(0,P0,fz-.02,2.9,3.6,.1,M(0x6e3a19))}
+  for(let k=0;k<3;k++)ex(F(0,fz+1.3+k*.55+.275,5.6-k*.2,.55),0,P0-k*.25,BASE);
+  // forecourt: paved strip along the facade, two splayed walkways, brick edging, lawns (ground stays grass)
+  const PAV=M(0x8f8c85),BRK=M(0xa5482e),strip=(a0,b0,a1,b1,w,m,y=.05)=>{const l=Math.hypot(a1-a0,b1-b0);const o=new THREE.Mesh(geo(+w.toFixed(2),.06,+l.toFixed(2)),m);const[x0,z0]=W2(a0,b0),[x1,z1]=W2(a1,b1);o.position.set((x0+x1)/2,y,(z0+z1)/2);o.rotation.y=Math.atan2(x1-x0,z1-z0);o.receiveShadow=true;scene.add(o);return o};
+  strip(-Lb/2-1,D/2+1.9,Lb/2+1,D/2+1.9,3.2,PAV);
+  const yb=D/2+31.5,walks=[[-2.2,fz+3.4,-12,yb],[2.2,fz+3.4,12,yb]];for(const[a0,b0,a1,b1]of walks){strip(a0,b0,a1,b1,2.4,PAV);const l=Math.hypot(a1-a0,b1-b0),ua=(a1-a0)/l,ub=(b1-b0)/l;for(const s of[-1,1])strip(a0-ub*s*1.32,b0+ua*s*1.32,a1-ub*s*1.32,b1+ua*s*1.32,.24,BRK,.12)}
+  strip(-Lb/2-1,D/2+3.62,-2.6,D/2+3.62,.24,BRK,.12);strip(2.6,D/2+3.62,Lb/2+1,D/2+3.62,.24,BRK,.12);
+  // the leaning tree on the middle lawn: one long trunk sloping up across the right half of the facade, crown over the roof
+  {const BK=new THREE.MeshLambertMaterial({map:T.bark}),base=W2(4,D/2+15),topA=13,topB=D/2+3.5,topY=11.5,top=W2(topA,topB);
+   const stick=(p0,y0,p1,y1,t)=>{const v=new THREE.Vector3(p1[0]-p0[0],y1-y0,p1[1]-p0[1]),l=v.length();const m=new THREE.Mesh(geo(t,+l.toFixed(2),t),BK);m.position.set((p0[0]+p1[0])/2,(y0+y1)/2,(p0[1]+p1[1])/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());m.castShadow=true;scene.add(m)};
+   stick(base,-.2,top,topY,.62);const mid=W2(8.5,D/2+9.3);stick(mid,6,W2(5.5,D/2+6),10.5,.3);stick(W2(10.5,D/2+6.5),8.5,W2(15.5,D/2+8),11,.28);stick(base,0,W2(2.6,D/2+16.2),.5,.5);
+   const LM=tmat(T.leaves).clone();LM.color=new THREE.Color(0x93c35e);const LM2=tmat(T.leaves).clone();LM2.color=new THREE.Color(0xb8b25a);
+   for(const[da,db,dy,w,h,m]of[[0,0,0,7.5,2.4,LM],[-3.5,1.5,-.6,5,2,LM],[3,-1.5,.8,5.6,2.2,LM],[-1,-2.5,1.8,4.4,1.8,LM2],[1.5,2.5,1.2,4,1.6,LM],[-6,2.5,-1.2,3.6,1.6,LM2]]){const c=new THREE.Mesh(geo(w,h,w*.85),m);const p=W2(topA+da,topB+db);c.position.set(p[0],topY+.8+dy,p[1]);c.castShadow=true;scene.add(c)}
+   addPoly([[base[0]-.4,base[1]-.4],[base[0]+.4,base[1]-.4],[base[0]+.4,base[1]+.4],[base[0]-.4,base[1]+.4]],3)}
+  // collision: main range, centre pavilion, end pavilions (steps are walkable)
+  addPoly(F(0,0,Lb+1.2,D+1.2),8);addPoly(F(0,D/2+PB/2,PW,PB+.4),8);for(const s of[-1,1])addPoly(F(s*(Lb/2-2.6),D/2+.4,5.2,1),8);
+  labels.push(['CPDM',cx,16,cz,0]);seed=_seed}
 
 // ---------- JN Tata Auditorium: 750-seat hall with an open-air amphitheatre on its terrace, reached by wide stairs
 const AU=byN(85);
@@ -544,7 +586,7 @@ const NT=3600,trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(1,5,1),tmat(T.
 [trunk,leaf,top].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m)});
 const dm=new THREE.Object3D(),col=new THREE.Color();let nt=0;
 const clearOfRoad=(x,z,m)=>!isRoad(cellAt(x,z))&&!isRoad(cellAt(x+m,z))&&!isRoad(cellAt(x-m,z))&&!isRoad(cellAt(x,z+m))&&!isRoad(cellAt(x,z-m));
-const noTree=(x,z)=>{if(inPoly(JUB.poly,x,z))return true;if(x>STRIP.x0-12&&x<STRIP.x1+10&&z>STRIP.z0-10&&z<STRIP.z1+10)return true;{const C=SPORT.cricket;if(((x-C.x)/(C.rx+19))**2+((z-C.z)/(C.rz+19))**2<1)return true;if(x>-722&&x<-596&&z>440&&z<606)return true;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>-14&&a<r.len+3&&Math.abs(b)<r.w/2+4)return true}}if(Math.hypot(x-WD.statue[0],z-WD.statue[1])<30)return true;if(MBF){const dx=x-MBF.cx,dz=z-MBF.cz,u=dx*MBF.ux+dz*MBF.uz,v=-dx*MBF.uz+dz*MBF.ux;if(Math.abs(u)<62&&v>-14&&v<75)return true}return false};
+const noTree=(x,z)=>{if(CPF&&inP(CPF.yard,x,z))return true;if(inPoly(JUB.poly,x,z))return true;if(x>STRIP.x0-12&&x<STRIP.x1+10&&z>STRIP.z0-10&&z<STRIP.z1+10)return true;{const C=SPORT.cricket;if(((x-C.x)/(C.rx+19))**2+((z-C.z)/(C.rz+19))**2<1)return true;if(x>-722&&x<-596&&z>440&&z<606)return true;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>-14&&a<r.len+3&&Math.abs(b)<r.w/2+4)return true}}if(Math.hypot(x-WD.statue[0],z-WD.statue[1])<30)return true;if(MBF){const dx=x-MBF.cx,dz=z-MBF.cz,u=dx*MBF.ux+dz*MBF.uz,v=-dx*MBF.uz+dz*MBF.ux;if(Math.abs(u)<62&&v>-14&&v<75)return true}return false};
 function plant(x,z,s){dm.rotation.set(0,0,0);dm.scale.set(s,s,s);dm.position.set(x,2.5*s,z);dm.updateMatrix();trunk.setMatrixAt(nt,dm.matrix);
   dm.position.set(x,6.5*s,z);dm.rotation.y=R(0,1.5);dm.updateMatrix();leaf.setMatrixAt(nt,dm.matrix);dm.position.set(x,9.5*s,z);dm.updateMatrix();top.setMatrixAt(nt,dm.matrix);
   const r=rnd();if(r<.08)col.setHSL(.02,.72,.5);else if(r<.14)col.setHSL(.13,.8,.55);else if(r<.16)col.setHSL(.78,.4,.62);else col.setHSL(R(.24,.33),R(.45,.65),R(.24,.36));leaf.setColorAt(nt,col);top.setColorAt(nt,col);
@@ -1788,7 +1830,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

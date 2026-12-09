@@ -782,9 +782,9 @@ function updAudio(dt){if(!actx||!AUD.on&&AUD.ready&&AUD.master.gain.value<.01)re
   if(L.positionX){L.positionX.value=cp.x;L.positionY.value=cp.y;L.positionZ.value=cp.z;L.forwardX.value=fw.x;L.forwardY.value=fw.y;L.forwardZ.value=fw.z;L.upX.value=0;L.upY.value=1;L.upZ.value=0}else{L.setPosition(cp.x,cp.y,cp.z);L.setOrientation(fw.x,fw.y,fw.z,0,1,0)}
   const pc=P.mode==='car'?P.car:null;
   // choose the 4 nearest moving other vehicles
-  const near=[];for(const c of cars){if(c===pc||!c.g.visible)continue;const sp=Math.abs(c.speed);if(sp<.5&&!(c.ai||c.type==='amb'))continue;const d=(c.x-cp.x)**2+(c.z-cp.z)**2;if(d<120*120)near.push([d,c])}near.sort((a,b)=>a[0]-b[0]);
-  const want=[pc,...near.slice(0,4).map(n=>n[1])];
-  AUD.voices.forEach((v,i)=>{const c=want[i]||null;if(i>0&&v.car!==c){v.out.gain.cancelScheduledValues(t);v.out.gain.setValueAtTime(0,t)}v.car=c;if(!c){v.out.gain.setTargetAtTime(0,t,.08);return}
+  const near=[];for(const c of cars){if(c===pc||!c.g.visible||!c.ai&&!c.driver)continue;const sp=Math.abs(c.speed);const d=(c.x-cp.x)**2+(c.z-cp.z)**2;if(d<120*120)near.push([d,c])}near.sort((a,b)=>a[0]-b[0]);
+  const keep=new Set(near.slice(0,6).map(n=>n[1])),want=[pc,null,null,null,null],used=new Set([pc]);for(let i=1;i<5;i++){const c=AUD.voices[i].car;if(c&&keep.has(c)&&!used.has(c)){want[i]=c;used.add(c)}}for(const n of near.slice(0,4)){if(used.has(n[1]))continue;const i=want.indexOf(null,1);if(i<0)break;want[i]=n[1];used.add(n[1])}
+  AUD.voices.forEach((v,i)=>{const c=want[i]||null;if(i>0&&v.car!==c&&c){v.out.gain.cancelScheduledValues(t);v.out.gain.setTargetAtTime(0,t,.01);v.fresh=.08}v.car=c;if(!c){v.out.gain.setTargetAtTime(0,t,.15);return}if(v.fresh>0){v.fresh-=dt;if(i>0)setPos(v.pan,c.x,(c.y||0)+.8,c.z);return}
     const kind=audKind(c),E=ENGP[kind]||ENGP.car,sp=Math.abs(c.speed);if(v.kind!==kind){v.kind=kind;v.a.type=E.wa||'sawtooth';v.b.type=E.wb||'square'}
     if(kind==='cycle'){v.out.gain.setTargetAtTime(0,t,.05);// chain clicks while pedalling, freewheel ticks while coasting
       const pedal=i===0?(K.KeyW||K.ArrowUp):sp>1;v.clickT-=dt*(pedal?sp*1.6:sp*3.2);if(sp>.6&&v.clickT<=0){v.clickT=1;const d=i===0?AUD.sfx:audOut(c.x,c.z);audNoise(.025,pedal?2400:5200,3,pedal?.05:.025,d)}return}
@@ -794,8 +794,8 @@ function updAudio(dt){if(!actx||!AUD.on&&AUD.ready&&AUD.master.gain.value<.01)re
     v.rpm+=(rpmT-(v.dip?.35:0)-v.rpm)*Math.min(1,(i===0?7:3)*dt);let f=E.f0+(E.f1-E.f0)*clamp(v.rpm,0,1);
     if(i>0){const dx=c.x-cp.x,dz=c.z-cp.z,dd=Math.hypot(dx,dz)||1,cv=carVel(c),vr=(cv[0]*dx+cv[1]*dz)/dd;f*=clamp(343/(343+vr),.8,1.25);setPos(v.pan,c.x,(c.y||0)+.8,c.z)}
     v.a.frequency.setTargetAtTime(f,t,.03);v.b.frequency.setTargetAtTime(f*(kind==='motorbike'?.5:1.006),t,.03);v.ga.gain.setTargetAtTime(1-E.bmix,t,.05);v.gb.gain.setTargetAtTime(E.bmix,t,.05);
-    v.lp.frequency.setTargetAtTime(E.lp0+(E.lp1-E.lp0)*(.3*v.rpm+.7*thr*v.rpm),t,.05);v.nf.frequency.setTargetAtTime(f*4,t,.05);v.ng.gain.setTargetAtTime(E.noise*(1+thr),t,.05);
-    let vol=E.g*(.45+.35*v.rpm+.2*thr);if(i===0&&v.startT&&t<v.startT)vol=0;if(i>0)vol*=1.6;v.out.gain.setTargetAtTime(vol,t,.06)});
+    v.lp.frequency.setTargetAtTime((E.lp0+(E.lp1-E.lp0)*(.3*v.rpm+.7*thr*v.rpm))*(.45+.55*clamp(sp/6,0,1)),t,.08);v.nf.frequency.setTargetAtTime(f*4,t,.05);v.ng.gain.setTargetAtTime(E.noise*(1+thr),t,.05);
+    const mov=clamp(sp/6,0,1);let vol=E.g*(.25+.3*v.rpm+.2*thr)*(.35+.65*mov);if(i===0&&v.startT&&t<v.startT)vol=0;if(i>0)vol*=.8;v.out.gain.setTargetAtTime(vol,t,.06)});
   // sirens: ambulances on a call and security cars chasing you (Indian wail; security faster)
   const sir=[];for(const c of cars){const on=c.type==='amb'?AMB.some(a=>a.car===c&&(a.st==='out'||a.st==='load'||a.st==='return'&&a.load.length)):secs.includes(c);if(!on)continue;const d=(c.x-cp.x)**2+(c.z-cp.z)**2;if(d<500*500)sir.push([d,c])}sir.sort((a,b)=>a[0]-b[0]);
   AUD.sirens.forEach((s,i)=>{const c=sir[i]&&sir[i][1];if(!c){s.g.gain.setTargetAtTime(0,t,.1);s.car=null;return}const amb=c.type==='amb',per=amb?2.6:1.1;s.ph=(s.ph+dt/per)%1;

@@ -1077,12 +1077,18 @@ function toggleCar(){if(P.ko!==0||P.gu>0||P.veh)return;
   // stand point: the right-hand door (bikes: right side); fall back to the left, then to an instant swap
   let side=-1,D=L2W(c,c.kind?-.8:-1.75,c.kind?0:.15);if(solidAt(D[0],D[1],.35,.5)){side=1;D=L2W(c,c.kind?.8:1.75,c.kind?0:.15)}
   if(solidAt(D[0],D[1],.35,.5)){pullOut(c,side);c.ai=null;P.mode='car';P.car=c;if(c.kind){P.ch.g.visible=false;seatRider(c,PLOOK)}audIgnition(audKind(c));return}
-  const walk=Math.min(1,Math.max(.15,Math.hypot(D[0]-P.x,D[1]-P.z)/4.5));
-  P.veh={k:c.kind?'mount':'in',c,t:0,side,walk,dur:walk+(c.kind?.55:.9),from:[P.x,P.z],D,S:c.kind?[c.x,c.z]:L2W(c,SEAT.x*(side<0?1:-1),SEAT.z),pulled:false}}
+  // route: straight if you are already on the door side; otherwise round the nearer end of the vehicle
+  const hw=c.kind?.45:(c.hw||CHW),hl=c.kind?1.1:(c.hl||CHL),ex=c.kind?.8:1.6,dx0=P.x-c.x,dz0=P.z-c.z,lx=dx0*Math.cos(c.h)-dz0*Math.sin(c.h),lz=dx0*Math.sin(c.h)+dz0*Math.cos(c.h);
+  let path=[[P.x,P.z]];if(lx*side<hw+.15){const tryEnd=ez=>{const W=[];if(lx*side<-hw+.1)W.push(L2W(c,-side*ex,ez));W.push(L2W(c,side*ex,ez));return W.every(w=>!solidAt(w[0],w[1],.35,.5))?W:null};
+    const e1=(lz>=0?1:-1)*(hl+.9);const W=tryEnd(e1)||tryEnd(-e1);if(W)path.push(...W)}path.push(D);
+  let plen=0;for(let k=1;k<path.length;k++)plen+=Math.hypot(path[k][0]-path[k-1][0],path[k][1]-path[k-1][1]);
+  const walk=Math.min(3,Math.max(.15,plen/4.5));
+  P.veh={k:c.kind?'mount':'in',c,t:0,side,walk,path,plen,dur:walk+(c.kind?.55:.9),from:[P.x,P.z],D,S:c.kind?[c.x,c.z]:L2W(c,SEAT.x*(side<0?1:-1),SEAT.z),pulled:false}}
 function vehStep(dt){const V=P.veh,c=V.c,ch=P.ch,e=t=>t*t*(3-2*t);V.t+=dt;const T=V.t;resetPose(ch);ch.g.rotation.x=0;ch.g.rotation.z=0;
   const door=c.door,face=Math.atan2(Math.cos(c.h)*(-V.side||1),-Math.sin(c.h)*(-V.side||1)),useDoor=door&&V.side===-1;
   if(V.k==='in'||V.k==='mount'){
-    if(T<V.walk){const k=e(T/V.walk),x=V.from[0]+(V.D[0]-V.from[0])*k,z=V.from[1]+(V.D[1]-V.from[1])*k;P.h+=angDiff(Math.atan2(V.D[0]-V.from[0],V.D[1]-V.from[1]),P.h)*Math.min(1,12*dt);P.x=x;P.z=z;P.ph=(P.ph||0)+dt*8;anim(ch,P.ph,.9)}
+    if(T<V.walk){let s=e(T/V.walk)*V.plen,k=1;while(k<V.path.length-1){const l=Math.hypot(V.path[k][0]-V.path[k-1][0],V.path[k][1]-V.path[k-1][1]);if(s<=l)break;s-=l;k++}
+      const a=V.path[k-1],b=V.path[k],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,f=Math.min(1,s/l);P.x=a[0]+(b[0]-a[0])*f;P.z=a[1]+(b[1]-a[1])*f;P.h+=angDiff(Math.atan2(b[0]-a[0],b[1]-a[1]),P.h)*Math.min(1,12*dt);P.ph=(P.ph||0)+dt*8;anim(ch,P.ph,.9)}
     else{const u=T-V.walk;if(!V.pulled){V.pulled=true;pullOut(c,V.side)}
       if(V.k==='in'){P.h+=angDiff(face,P.h)*Math.min(1,14*dt);
         if(u<.25){if(useDoor)door.rotation.y=1.15*e(u/.25);ch.ra.rotation.x=-1.2}
@@ -1510,7 +1516,7 @@ function agentStep(p,dt,dP){p.chatCD-=dt;p.greetCD-=dt;const far=dP>240;
       if(busy&&Math.hypot(PN.x[prev]-p.x,PN.z[prev]-p.z)<2.5){p.wait+=dt;anim(p.ch,0,0);p.h+=angDiff(Math.atan2(dx,dz),p.h)*Math.min(1,3*dt);p.ch.g.position.set(p.x,0,p.z);p.ch.g.rotation.y=p.h;if(p.wait<12)return}}}
     if(d<1.2){p.pi++;p.stuck=0;return}
     const run=p.role==='jogger'&&p.task&&p.task.kind==='jog'&&p.jogI!==undefined,sp=run?3.4:(p.role==='kid'?1.6:p.role==='prof'?1.25:1.45)*(p.hurry||1);
-    p.h+=angDiff(Math.atan2(dx,dz),p.h)*Math.min(1,7*dt);const ox=p.x,oz=p.z;const step=far?Math.min(d,sp*dt):sp*dt;p.x+=Math.sin(p.h)*step;p.z+=Math.cos(p.h)*step;
+    p.h+=angDiff(far?Math.atan2(dx,dz):steer(p,Math.atan2(dx,dz),dt),p.h)*Math.min(1,7*dt);const ox=p.x,oz=p.z;const step=far?Math.min(d,sp*dt):sp*dt;p.x+=Math.sin(p.h)*step;p.z+=Math.cos(p.h)*step;
     if(!far){collide(p,.38);if(Math.hypot(p.x-ox,p.z-oz)<step*.3){p.stuck+=dt;if(p.stuck>3){p.pi++;p.stuck=0}if(p.stuck>1.5&&dP>60){p.x=tx;p.z=tz}}else p.stuck=0;p.ph+=dt*sp*(run?2.2:2.6);anim(p.ch,p.ph,run?1:.55)}
     p.ch.g.visible=true;p.ch.g.position.set(p.x,0,p.z);p.ch.g.rotation.y=p.h;
     // meet and greet along the way
@@ -1716,6 +1722,12 @@ function crushCheck(){if(P.mode==='car'&&P.car){const c=P.car,sp=Math.abs(c.spee
       addWanted(p.dead&&!was?2:1);const v=carVel(c);p.x+=v[0]*.08;p.z+=v[1]*.08;c.hvy=Math.max(c.hvy||0,bike?1.2:.7);c.speed*=bike?.85:.95;audImpact(p.x,p.z,4+kmh*.1,false);
       for(const o of peds)if(upright(o)&&o.st!=='fight'&&!o.ally&&Math.hypot(o.x-p.x,o.z-p.z)<26){o.st='flee';o.t=6;if(rnd()<.3)say(o,pick(['Aaah!','Stop the car!','Somebody help!','Arre!']))}
       if(bike&&kmh>30){ejectPlayer(c,sp);break}}}}
+// look ahead along the way you want to go; if a vehicle or something solid is there, veer to the clear side until past it
+function steer(p,a,dt,look=2.6){const fx=Math.sin(a),fz=Math.cos(a);let hit=null,hd=1e9;
+  for(const c of cars){if(Math.abs(c.x-p.x)>look+3.5||Math.abs(c.z-p.z)>look+3.5||c===p.ride)continue;for(const s of[.55,1.2,1.9,look])if(inCar(c,p.x+fx*s,p.z+fz*s,.42)){if(s<hd){hd=s;hit=c}break}}
+  if(!hit)for(const s of[.8,1.5])if(solidAt(p.x+fx*s,p.z+fz*s,.25,.5)){hd=s;hit={x:p.x+fx*(s+.3),z:p.z+fz*(s+.3)};break}
+  if(p.avd)p.avd.t-=dt;if(!hit){if(p.avd&&p.avd.t>0)return a+p.avd.side*.45;p.avd=null;return a}
+  let side=p.avd&&p.avd.t>0?p.avd.side:0;if(!side){const cr=fx*(hit.z-p.z)-fz*(hit.x-p.x);side=cr<0?-1:1}p.avd={side,t:.8};return a+side*(hd<1?1.25:.85)}
 function crowd(dt){crushCheck();const L=[];for(const p of peds)if(upright(p))L.push(p);const me=P.mode==='foot'&&!(P.ko!==0||P.gu>0)&&P.y<.5;
   if(me)L.push(P);for(const p of L)pushOutOfCars(p,.38,p===P?P.y:0);{const nS=performance.now()/1000;for(const p of peds)if(lying(p))pushOutOfCars(p,.5,0,(p.crushT||0)>nS&&P.mode==='car'?P.car:null)}
   // nobody walks over someone lying on the ground: bodies are 1.8 m capsules
@@ -1871,7 +1883,7 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
       const siren=c.type==='amb'||secs.includes(c),reach=siren?42:Math.min(42,6+sp*1.6);if(al>0&&al<reach&&Math.abs(lt)<(siren?3.6:3.2)){const s=lt>=0?1:-1,v=Math.min(6,2.5+sp*.2);p.x+=fz*s*v*dt;p.z-=fx*s*v*dt;collide(p,.42);if(p.st==='walk'||p.st==='idle'){p.h=Math.atan2(fz*s,-fx*s)}}}}
     if(p.role&&AGST.has(p.st)){agentStep(p,dt,dP);continue}
     let sp=0;if(p.st==='idle'){p.t-=dt;if(p.t<=0){[p.tx,p.tz]=walkTarget(p.x,p.z);p.st='walk';p.stuck=0}}
-    else if(p.st==='walk'){const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz);if(d<1.5){p.st='idle';p.t=R(1,5)}else{sp=2.2;p.h+=angDiff(Math.atan2(dx,dz),p.h)*Math.min(1,6*dt)}}
+    else if(p.st==='walk'){const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz);if(d<1.5){p.st='idle';p.t=R(1,5)}else{sp=2.2;p.h+=angDiff(dP<120?steer(p,Math.atan2(dx,dz),dt):Math.atan2(dx,dz),p.h)*Math.min(1,6*dt)}}
     else if(p.st==='fight'){p.t-=dt;const dx=P.x-p.x,dz=P.z-p.z,d=Math.hypot(dx,dz),onFoot=P.mode==='foot';p.h+=angDiff(Math.atan2(dx,dz),p.h)*Math.min(1,8*dt);p.hpShow=Math.max(p.hpShow,1);
       if(p.t<=0||d>45||p.hp<p.mx*.25){p.st=p.hp<p.mx*.25?'flee':'idle';p.t=4}
       else if(d>(onFoot?1.05:2.6))sp=d>6?5.6:3.2;
@@ -1930,7 +1942,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={steer,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

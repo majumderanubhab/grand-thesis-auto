@@ -511,7 +511,7 @@ const WALLM=new THREE.MeshLambertMaterial({map:T.wall}),COPE=M(0xb7a98a),PIL=XM.
 function wallPiece(ax,az,bx,bz){const L=Math.hypot(bx-ax,bz-az);if(L<.8)return;const mx=(ax+bx)/2,mz=(az+bz)/2,ry=Math.atan2(-(bz-az),bx-ax);
   const w=new THREE.Mesh(geo(+L.toFixed(2),3.4,1),WALLM);w.position.set(mx,1.7,mz);w.rotation.y=ry;w.castShadow=w.receiveShadow=true;scene.add(w);
   const c=new THREE.Mesh(geo(+L.toFixed(2),.3,1.5),COPE);c.position.set(mx,3.55,mz);c.rotation.y=ry;scene.add(c);
-  const ux=(bx-ax)/L,uz=(bz-az)/L;addPoly([[ax-uz*.6,az+ux*.6],[bx-uz*.6,bz+ux*.6],[bx+uz*.6,bz-ux*.6],[ax+uz*.6,az-ux*.6]],3.5,true);
+  const ux=(bx-ax)/L,uz=(bz-az)/L;addPoly([[ax-uz*.6,az+ux*.6],[bx-uz*.6,bz+ux*.6],[bx+uz*.6,bz-ux*.6],[ax+uz*.6,az-ux*.6]],3.5);
   for(let t=0;t<=L;t+=14){const p=new THREE.Mesh(geo(1.7,4.2,1.7),PIL);p.position.set(ax+ux*t,2.1,az+uz*t);p.castShadow=true;scene.add(p)}}
 function signTex(top,sub){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#3b2a1a';g.fillRect(0,0,512,96);g.strokeStyle='#d4b35a';g.lineWidth=5;g.strokeRect(5,5,502,86);
   g.fillStyle='#f0d27a';g.textAlign='center';g.textBaseline='middle';g.font=`700 ${sub?34:38}px serif`;g.fillText(top,256,sub?36:50);if(sub){g.font='600 22px serif';g.fillText(sub,256,72)}return new THREE.CanvasTexture(c)}
@@ -641,7 +641,7 @@ for(let i=0;nt<NT&&i<60000;i++){const x=R(GX0+10,GX1-10),z=R(GZ0+10,GZ1-10),v=ce
    const gt=(G.x-a[0])*ux+(G.z-a[1])*uz,gd=Math.abs(-(G.x-a[0])*uz+(G.z-a[1])*ux),runs=gd<1&&gt>0&&gt<l?[[0,gt-G.w/2],[gt+G.w/2,l]]:[[0,l]];
    for(const[s0,s1]of runs){if(s1-s0<.5)continue;for(let s=s0;s<=s1+.01;s+=3){const x=a[0]+ux*Math.min(s,s1),z=a[1]+uz*Math.min(s,s1);put(stoneI,x,.8,z,.32,1.6,.32)}
      const mx=a[0]+ux*(s0+s1)/2,mz=a[1]+uz*(s0+s1)/2,ry=Math.atan2(-uz,ux),L2=s1-s0;for(const y of[.62,1.3]){const r=new THREE.Mesh(geo(+L2.toFixed(2),.12,.08),rail);r.position.set(mx,y,mz);r.rotation.y=ry;scene.add(r)}
-     const ox=-uz*.15,oz=ux*.15,ax=a[0]+ux*s0,az=a[1]+uz*s0,bx=a[0]+ux*s1,bz=a[1]+uz*s1;J.fence.push(addPoly([[ax-ox,az-oz],[bx-ox,bz-oz],[bx+ox,bz+oz],[ax+ox,az+oz]],1.6,true))}}
+     const ox=-uz*.15,oz=ux*.15,ax=a[0]+ux*s0,az=a[1]+uz*s0,bx=a[0]+ux*s1,bz=a[1]+uz*s1;J.fence.push(addPoly([[ax-ox,az-oz],[bx-ox,bz-oz],[bx+ox,bz+oz],[ax+ox,az+oz]],1.6))}}
  // gate: two stone pillars, an arch board and a bollard (bikes and people only)
  {const ry=Math.atan2(-G.uz,G.ux),gm=XM&&XM.gran||M(0x9a9184);for(const s of[-1,1]){const x=G.x+G.ux*s*(G.w/2+.45),z=G.z+G.uz*s*(G.w/2+.45),p=new THREE.Mesh(geo(.9,2.6,.9),gm);p.position.set(x,1.3,z);p.castShadow=true;scene.add(p);trunkBlock(x,z,.45,2.6)}
   // landmark board on two posts just outside, beside the path (the gate itself is only the two pillars)
@@ -1036,9 +1036,9 @@ function toggleCar(){if(P.ko!==0||P.gu>0)return;if(P.mode==='car'){const c=P.car
   c.ai=null;P.mode='car';P.car=c;P.ch.g.visible=false;if(c.kind)seatRider(c,PLOOK);audIgnition(audKind(c))}
 // falling off a bike: the rider is thrown, the bike skids on
 function ejectPlayer(c,sp){unseat(c);const v=carVel(c);P.mode='foot';P.car=null;P.ch.g.visible=true;P.x=c.x;P.z=c.z;P.y=c.y||0;P.fy=0;launchBody(P,v[0]*.7,v[1]*.7,2.5+Math.min(6,sp*.3),-(3+sp*.25),true);P.hp-=Math.round(5+sp*1.4);P.hurt=1;c.lean=0;audImpact(c.x,c.z,sp,true)}
-function punch(){if(P.mode!=='foot'||P.punch>0||P.ko!==0||P.gu>0||P.climb)return;P.punch=.28;beep(110,.08,'square',.05);const fx=Math.sin(P.h),fz=Math.cos(P.h);
+function punch(){if(P.mode!=='foot'||P.punch>0||P.ko!==0||P.gu>0)return;P.punch=.28;beep(110,.08,'square',.05);const fx=Math.sin(P.h),fz=Math.cos(P.h);
   for(const p of peds){if(!upright(p))continue;const dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz);if(d<1.8&&(dx*fx+dz*fz)/d>.2){knock(p,false);addWanted(1);beep(70,.2,'square',.07);break}}}
-function kick(){if(P.mode!=='foot'||P.punch>0||P.climb||P.ko!==0||P.gu>0)return;P.punch=.45;P.kickT=.45;beep(95,.1,'square',.05);const fx=Math.sin(P.h),fz=Math.cos(P.h);
+function kick(){if(P.mode!=='foot'||P.punch>0||P.ko!==0||P.gu>0)return;P.punch=.45;P.kickT=.45;beep(95,.1,'square',.05);const fx=Math.sin(P.h),fz=Math.cos(P.h);
   for(const p of peds){if(p.st==='fly'||p.st==='dead'||p.st==='getup'||p.st==='carried'||p.st==='hospital')continue;const dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz);if(d>(p.st==='down'?2.1:2.1)||(dx*fx+dz*fz)/d<.2)continue;
     if(p.st==='down'||p.st==='critical'){hurt(p,R(12,18),true);p.t=Math.max(p.t,3);p.x+=dx/d*.4;p.z+=dz/d*.4;if(p.dead)p.st='dead';else if(p.hp<p.mx*.35)p.st='critical'}else{knock(p,true);addWanted(1)}beep(60,.22,'square',.08);break}}
 
@@ -1638,14 +1638,6 @@ function rideStep(dt){const c=P.onCar,R0=P.ride;if(!c||P.y<.5){P.ride=null;retur
     const v=carVel(c),acc=Math.hypot(v[0]-R0.v[0],v[1]-R0.v[1])/Math.max(dt,1e-3),turn=Math.abs(dh)/Math.max(dt,1e-3)*Math.hypot(v[0],v[1]);
     if(acc>13||turn>9){const sp=Math.hypot(R0.v[0],R0.v[1]);P.onCar=null;P.ride=null;P.fy=0;launchBody(P,R0.v[0]*.9,R0.v[1]*.9,3,-(2+sp*.2),true);if(sp>8){P.hp-=Math.round((sp-8)*1.5);P.hurt=1}return}}
   P.ride={c,x:c.x,z:c.z,h:c.h,v:carVel(c)}}
-// grab a ledge in front (1.25-4.6 m above you: walls, fences, car roofs, low structures) and pull yourself up
-function tryClimb(){const fx=Math.sin(P.h),fz=Math.cos(P.h);for(const d of[.55,.85,1.15,1.5]){const px=P.x+fx*d,pz=P.z+fz*d;let top=groundAt(px,pz,P.y,4.6);const ct=carTopAt(px,pz,P.y,4.6);if(ct.h>top)top=ct.h;const up=top-P.y;if(up<1.25||up>4.6)continue;
-    let tx=px,tz=pz;for(const e of[.35,.2,0]){const qx=px+fx*e,qz=pz+fz*e;const g2=Math.max(groundAt(qx,qz,top-.05,.3),carTopAt(qx,qz,top-.05,.3).h);if(Math.abs(g2-top)<.15&&!solidAt(qx,qz,.25,top+.4)){tx=qx;tz=qz;break}}
-    if(solidAt(tx,tz,.2,top+.4))continue;P.climb={t:0,dur:.42+.09*up,x0:P.x,z0:P.z,y0:P.y,x1:tx,z1:tz,y1:top};P.vy=0;P.vx=P.vz=0;return true}return false}
-function climbStep(dt){const C=P.climb;C.t+=dt;const k=Math.min(1,C.t/C.dur),k1=Math.min(1,k/.65),k2=Math.max(0,(k-.65)/.35),e=t=>t*t*(3-2*t);
-  P.y=C.y0+(C.y1-C.y0+.25)*e(k1)-.25*e(k2);const hx=C.x0+(C.x1-C.x0)*.35*e(k1)+(C.x1-C.x0)*.65*e(k2),hz=C.z0+(C.z1-C.z0)*.35*e(k1)+(C.z1-C.z0)*.65*e(k2);P.x=hx;P.z=hz;
-  anim(P.ch,0,0);P.ch.la.rotation.x=P.ch.ra.rotation.x=-2.9+k*1.6;P.ch.ll.rotation.x=-.9*(1-k2);P.ch.rl.rotation.x=-.3*(1-k2);P.ch.g.position.set(P.x,P.y,P.z);P.ch.g.rotation.y=P.h;$('tip').textContent='Climbing…';
-  if(k>=1){P.x=C.x1;P.z=C.z1;P.y=C.y1;P.vy=0;P.climb=null;P.spWas=true;const ct=carTopAt(P.x,P.z,P.y,.1);P.onCar=ct.c&&Math.abs(ct.h-P.y)<.05?ct.c:null;P.ride=null}}
 function pushOutOfCars(o,r,y){for(const c of cars){const dx=o.x-c.x,dz=o.z-c.z;if(Math.abs(dx)>3.2||Math.abs(dz)>3.2)continue;if(y>(c.y||0)+1.55||y<(c.y||0)-1.5)continue;
     const fx=Math.sin(c.h),fz=Math.cos(c.h),al=dx*fx+dz*fz,lt=dx*fz-dz*fx,pa=(c.hl||CHL)+r-Math.abs(al),pl=(c.hw||CHW)+r-Math.abs(lt);if(pa<=0||pl<=0)continue;
     if(pa<pl){const s=Math.sign(al)||1;o.x+=fx*pa*s;o.z+=fz*pa*s}else{const s=Math.sign(lt)||1;o.x+=fz*pl*s;o.z-=fx*pl*s}
@@ -1742,16 +1734,15 @@ let last=performance.now(),fr=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(started&&!paused)step(dt,now);render(dt,now)}
 function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.off)%24;
   if(K.KeyQ)yaw+=1.8*dt;if(K.KeyE)yaw-=1.8*dt;
-  if(P.mode==='foot'&&(P.ko!==0||P.gu>0)){anim(P.ch,0,0);P.vx=P.vz=0;P.climb=null;P.onCar=null;P.ride=null;
+  if(P.mode==='foot'&&(P.ko!==0||P.gu>0)){anim(P.ch,0,0);P.vx=P.vz=0;P.onCar=null;P.ride=null;
     if(!P.gu){P.ko-=dt;const done=flyStep(P,P.ch,dt);if((done&&P.ko<=0)||P.ko<=-4){P.ko=0;P.gu=1}}else if(getupStep(P,P.ch,dt)){P.gu=0;P.ko=0;P.h=P.yaw;P.vy=0;P.y=groundAt(P.x,P.z,Math.max(0,P.fy-1))}
     if(P.gu||P.ko!==0)P.y=Math.max(0,P.fy-1);$('tip').textContent=!P.gu?'Ouch!':'Getting up…'}
-  else if(P.mode==='foot'&&P.climb){climbStep(dt)}
   else if(P.mode==='foot'){P.ch.g.rotation.x=0;P.ch.g.rotation.z=0;rideStep(dt);let ix=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),iz=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0);
     const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let mx=fx*iz-fz*ix,mz=fz*iz+fx*ix;const l=Math.hypot(mx,mz);
     if(l>0){mx/=l;mz/=l;const sp=(K.ShiftLeft||K.ShiftRight?10:5)*(cellAt(P.x,P.z)===13?.4:1);P.vx=mx*sp;P.vz=mz*sp;P.x+=mx*sp*dt;P.z+=mz*sp*dt;P.h+=angDiff(Math.atan2(mx,mz),P.h)*Math.min(1,12*dt);P.ph+=dt*sp*1.9;anim(P.ch,P.ph,.9)}else{anim(P.ch,0,0);P.vx=P.vz=0}
-    collide(P,.42,P.y);{let gh=groundAt(P.x,P.z,P.y);const ct=carTopAt(P.x,P.z,P.y,P.onCar?1:.6);if(ct.h>gh)gh=ct.h;const onG=P.y<=gh+.02,jp=K.Space&&!P.spWas;P.spWas=K.Space;
-      const cl=jp&&onG&&tryClimb();if(!cl){if(K.Space&&onG)P.vy=7.5;P.vy-=22*dt;P.y+=P.vy*dt}
-      if(cl){}else if(P.y<=gh){if(P.vy<-13.5){const v=-P.vy;P.hp-=Math.round((v-13.5)*5);P.hurt=.6;audLand(v);if(v>19){P.fy=0;launchBody(P,P.vx*.3,P.vz*.3,1.5,-3,true)}}P.y=gh;P.vy=0;P.onCar=ct.h>=gh-.01&&ct.c?ct.c:null}else if(P.y>gh+.3)P.onCar=null}
+    collide(P,.42,P.y);{let gh=groundAt(P.x,P.z,P.y);const ct=carTopAt(P.x,P.z,P.y,P.onCar?1:.6);if(ct.h>gh)gh=ct.h;const onG=P.y<=gh+.02;
+      if(K.Space&&onG)P.vy=7.5;P.vy-=22*dt;P.y+=P.vy*dt;
+      if(P.y<=gh){if(P.vy<-13.5){const v=-P.vy;P.hp-=Math.round((v-13.5)*5);P.hurt=.6;audLand(v);if(v>19){P.fy=0;launchBody(P,P.vx*.3,P.vz*.3,1.5,-3,true)}}P.y=gh;P.vy=0;P.onCar=ct.h>=gh-.01&&ct.c?ct.c:null}else if(P.y>gh+.3)P.onCar=null}
     if(P.punch>0){P.punch-=dt;if(P.kickT>0){P.kickT-=dt;P.ch.rl.rotation.x=-1.5;P.ch.ll.rotation.x=.3}else P.ch.ra.rotation.x=-1.6}
     P.ch.g.position.set(P.x,P.y,P.z);P.ch.g.rotation.y=P.h;
     const nc=nearestCar();$('tip').textContent=nc?(nc.kind?(nc.driver?'F  grab this '+BK[nc.kind].name:'F  ride this '+BK[nc.kind].name):nc.driver?'F  steal this car':nc.type==='sec'?'F  borrow the security car (bad idea)':'F  get in'):''}
@@ -1785,7 +1776,7 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
     const av=carVel(a),asp=Math.hypot(av[0],av[1]);if(asp<.8)continue;
     for(const p of peds)if(upright(p)&&Math.abs(p.x-a.x)<3&&Math.abs(p.z-a.z)<3&&inCar(a,p.x,p.z,.4)){
       if(asp>4.5){throwPerson(p,a,false);if(a===P.car)addWanted(1)}else{const dx=p.x-a.x,dz=p.z-a.z,d=Math.hypot(dx,dz)||1;p.x+=dx/d*.5;p.z+=dz/d*.5;if(a.ai)a.daze=Math.max(a.daze||0,.8)}}
-    if(P.mode==='foot'&&a!==P.car&&a!==P.onCar&&!P.climb&&!(P.ko!==0||P.gu>0)&&Math.abs(P.x-a.x)<3&&Math.abs(P.z-a.z)<3&&Math.abs(P.y-(a.y||0))<1.6&&inCar(a,P.x,P.z,.4)){
+    if(P.mode==='foot'&&a!==P.car&&a!==P.onCar&&!(P.ko!==0||P.gu>0)&&Math.abs(P.x-a.x)<3&&Math.abs(P.z-a.z)<3&&Math.abs(P.y-(a.y||0))<1.6&&inCar(a,P.x,P.z,.4)){
       if(asp>4.5)throwPerson(P,a,true);else{const dx=P.x-a.x,dz=P.z-a.z,d=Math.hypot(dx,dz)||1;P.x+=dx/d*.6;P.z+=dz/d*.6}}}
   P.comboT=(P.comboT||0)-dt;P.hurt-=dt;if(P.hurt<-5&&P.hp<100)P.hp=Math.min(100,P.hp+3*dt);if(P.hp<=0)respawn(129,'WASTED','Patched up at the Health Centre. -₹100',100);
   // pedestrians

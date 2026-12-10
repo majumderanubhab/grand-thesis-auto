@@ -218,10 +218,10 @@ const JUB={poly:[[250,-266],[496,-286],[489,-120],[462,-62],[283,-208]]};
  for(let j=Math.floor((z0-GZ0)/CS);j<=Math.ceil((z1-GZ0)/CS);j++)for(let i=Math.floor((x0-GX0)/CS);i<=Math.ceil((x1-GX0)/CS);i++){const x=GX0+(i+.5)*CS,z=GZ0+(j+.5)*CS;if(i<0||j<0||i>=GW||j>=GH||!inPoly(p,x,z))continue;
    const v=cells[j*GW+i];if(isRoad(v)||v===8)continue;cells[j*GW+i]=J.inPond(x,z)?13:tD(x,z)<1.3?12:11}}
 
-const COLS=[[176,170,154],[92,150,64],[72,138,52],[92,150,64],[92,150,64],[92,150,64],[98,158,68],[92,150,64],[170,166,156],[52,150,222],[160,158,150]];
+const COLS=[[176,170,154],[92,150,64],[72,138,52],[92,150,64],[92,150,64],[92,150,64],[98,158,68],[92,150,64],[92,150,64],[52,150,222],[160,158,150]];
 COLS[11]=[84,88,50];COLS[12]=[146,120,84];COLS[13]=[38,64,56];// leaf litter, trail, pond bed
 const gc=document.createElement('canvas');gc.width=GW;gc.height=GH;const TP=2048;const gp=document.createElement('canvas');gp.width=gp.height=TP;{const gx=gc.getContext('2d'),id=gx.createImageData(GW,GH),d=id.data;
-  for(let k=0;k<GW*GH;k++){const v=cells[k],c=COLS[v]||COLS[1],n=1+(rnd()-.5)*(v===8?.08:.24);d[k*4]=c[0]*n;d[k*4+1]=c[1]*n;d[k*4+2]=c[2]*n;d[k*4+3]=255}
+  for(let k=0;k<GW*GH;k++){const v=cells[k],c=COLS[v]||COLS[1],n=1+(rnd()-.5)*.24;d[k*4]=c[0]*n;d[k*4+1]=c[1]*n;d[k*4+2]=c[2]*n;d[k*4+3]=255}
   gx.putImageData(id,0,0);gp.getContext('2d').drawImage(gc,0,0)}
 const gt=new THREE.CanvasTexture(gp);gt.repeat.set(GW/TP,GH/TP);gt.offset.set(0,1-GH/TP);gt.magFilter=THREE.NearestFilter;gt.anisotropy=renderer.capabilities.getMaxAnisotropy();
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(GW*CS,GH*CS),new THREE.MeshLambertMaterial({map:gt}));ground.rotation.x=-Math.PI/2;ground.position.set((GX0+GX1)/2,0,(GZ0+GZ1)/2);ground.receiveShadow=true;scene.add(ground);
@@ -311,10 +311,18 @@ WD.b.forEach(b=>{const f=obb(b.p),A=area(b.p);let L=f.L,W=f.W;const ang=Math.ata
   const fill=A/(f.L*f.W);if(fill<.65){const k=Math.sqrt(fill/.65);L*=k;W*=k}L=Math.max(8,L);W=Math.max(8,W);L=Math.round(L/2)*2;W=Math.round(W/2)*2;
   b.p=[[f.cx-L/2,f.cz-W/2],[f.cx+L/2,f.cz-W/2],[f.cx+L/2,f.cz+W/2],[f.cx-L/2,f.cz+W/2]]});
 {const mb=WD.b.find(b=>b.n.includes(100));if(mb){const f=obb(mb.p);WD.b=WD.b.filter(b=>{if(b===mb)return true;const[cx,cz]=centroid(b.p),dx=cx-f.cx,dz=cz-f.cz,u=dx*f.ux+dz*f.uz,v=-dx*f.uz+dz*f.ux;return!(Math.abs(u)<64&&Math.abs(v)<24)&&!(Math.abs(u)<24&&Math.abs(v)<64)})}}
+// ---- around Janatha Bazaar, from the map: the old big Staff Quarters blocks give way to rows of small two-storey quarters on four lanes
+// across the road (parallel to the road that bends away east), set well back from it, and a few small one-storey houses west of the bazaar
+const QS=(()=>{const a=-19*Math.PI/180,ux=Math.cos(a),uz=Math.sin(a),nx=-uz,nz=ux,R=(c,L,W)=>[[c[0]-ux*L/2-nx*W/2,c[1]-uz*L/2-nz*W/2],[c[0]+ux*L/2-nx*W/2,c[1]+uz*L/2-nz*W/2],[c[0]+ux*L/2+nx*W/2,c[1]+uz*L/2+nz*W/2],[c[0]-ux*L/2+nx*W/2,c[1]-uz*L/2+nz*W/2]];
+  const lanes=[],houses=[],small=[];for(let k=0;k<4;k++){const bx=76,bz=-350-27*k;lanes.push([[bx,bz],[bx+ux*82,bz+uz*82]]);for(const s of[-1,1])for(let m=0;m<4;m++)houses.push(R([bx+ux*(13+m*19)+nx*s*8.5,bz+uz*(13+m*19)+nz*s*8.5],14,8))}
+  const feed=[[76,-345],[76,-431]];for(const[x,z]of[[12,-337],[-2,-337],[12,-321],[-2,-321],[18,-360],[30,-374],[16,-388]])small.push([[x-5,z-4],[x+5,z-4],[x+5,z+4],[x-5,z+4]]);
+  return{lanes,feed,houses,small,laneD:(x,z)=>{let b=1e9;for(const L of lanes.concat([feed]))b=Math.min(b,Math.sqrt(segD2(x,z,L[0][0],L[0][1],L[1][0],L[1][1])));return b}}})();
+WD.b=WD.b.filter(b=>{const[cx,cz]=centroid(b.p);return!(/Staff Quarters/.test(b.name||'')&&cx>-5&&cx<50&&cz>-410&&cz<-330)&&!(cx>64&&cx<165&&cz>-470&&cz<-345)});
+QS.houses.forEach((p,i)=>WD.b.push({name:i===13?'Staff Quarters':'',n:[102],c:'res',p}));QS.small.forEach(p=>WD.b.push({name:'',n:[102],c:'res',p,hh:5}));
 WD.b.sort((a,b)=>(b.name?1:0)-(a.name?1:0)||(b.n.some(n=>n===100||n===85||n===34||n===52)?1:0)-(a.n.some(n=>n===100||n===85||n===34||n===52)?1:0)||area(b.p)-area(a.p));
 WD.b=WD.b.filter(b=>{const q=settle(b.p);if(!q){DROPPED.push(b.name||b.n.join());return false}b.p=q;PLACED.push(q);return true});
 WD.b.forEach((b,i)=>{const st=styleOf(b),a=area(b.p);let h=st==='modern'?(a<500?10:a<1600?15:20):st==='newhostel'?15:(b.c==='food'||b.c==='bank')&&a<400?5:10;
-  for(const n of b.n)if(HEIGHT[n])h=HEIGHT[n];if(!b.n.length&&b.c==='nonac'){const[qx,qz]=centroid(b.p);if(qx>228&&qx<280&&qz>606&&qz<636){h=5;b.name=b.name||'Prakruti'}}const custom=b.n.some(n=>CUSTOM.has(n));let top=h;
+  for(const n of b.n)if(HEIGHT[n])h=HEIGHT[n];if(b.hh)h=b.hh;if(!b.n.length&&b.c==='nonac'){const[qx,qz]=centroid(b.p);if(qx>228&&qx<280&&qz>606&&qz<636){h=5;b.name=b.name||'Prakruti'}}const custom=b.n.some(n=>CUSTOM.has(n));let top=h;
   if(!custom)top=dressed(b.p,st,h);if(!b.n.includes(34))addPoly(b.p,h);const[cx,cz]=centroid(b.p);BLD.push({name:b.name,n:b.n,c:b.c,p:b.p,cx,cz,h,st,r:Math.sqrt(a)/2+22});
   if(b.name&&!custom)labels.push([b.name,cx,top+4,cz,0])});
 for(const p of WD.places){PL.push({name:p.name,n:p.n,x:p.p[0],z:p.p[1]});labels.push([p.name,p.p[0],p.n>=169?9:6,p.p[1],0])}
@@ -500,6 +508,10 @@ let FPTEX=null;
   for(let k=0;k<=16;k++){const a=k/16*Math.PI*2,x=nd.x+Math.cos(a)*r,z=nd.z+Math.sin(a)*r;DP.push(x,.02,z);DU.push(x/7,z/7);if(k)DI.push(c,c+k+1,c+k)}}
  const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.Float32BufferAttribute(DP,3));dg.setAttribute('uv',new THREE.Float32BufferAttribute(DU,2));dg.setIndex(DI);dg.computeVertexNormals();
  const dm=new THREE.Mesh(dg,DM);dm.receiveShadow=true;dm.renderOrder=3;scene.add(dm)}
+// the quarters' lanes: 4 m concrete strips
+{const m=new THREE.MeshLambertMaterial({map:FPTEX,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ for(const[a,b]of QS.lanes.concat([QS.feed])){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),g=new THREE.BoxGeometry(4,.04,L+2);const U=g.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i),U.getY(i)*L/3);
+   const o=new THREE.Mesh(g,m);o.position.set((a[0]+b[0])/2,.02,(a[1]+b[1])/2);o.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);o.receiveShadow=true;scene.add(o)}}
 // street name signs, one per named road
 function streetSign(name,x,z,nx,nz){const c=document.createElement('canvas');c.width=320;c.height=64;const g=c.getContext('2d');g.fillStyle='#0f6b3a';g.fillRect(0,0,320,64);g.strokeStyle='#fff';g.lineWidth=4;g.strokeRect(4,4,312,56);g.fillStyle='#fff';g.font='700 28px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(name,160,34);
   const t=new THREE.CanvasTexture(c);const post=new THREE.Mesh(geo(.25,4,.25),M(0x9a9a9a));post.position.set(x,2,z);scene.add(post);
@@ -597,7 +609,7 @@ const NT=3600,trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(1,5,1),tmat(T.
 [trunk,leaf,top].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m)});
 const dm=new THREE.Object3D(),col=new THREE.Color();let nt=0;
 const clearOfRoad=(x,z,m)=>!isRoad(cellAt(x,z))&&!isRoad(cellAt(x+m,z))&&!isRoad(cellAt(x-m,z))&&!isRoad(cellAt(x,z+m))&&!isRoad(cellAt(x,z-m));
-const noTree=(x,z)=>{if(CPF&&inP(CPF.yard,x,z))return true;if(inPoly(JUB.poly,x,z))return true;if(x>STRIP.x0-12&&x<STRIP.x1+10&&z>STRIP.z0-10&&z<STRIP.z1+10)return true;{const C=SPORT.cricket;if(((x-C.x)/(C.rx+19))**2+((z-C.z)/(C.rz+19))**2<1)return true;if(x>-722&&x<-596&&z>440&&z<606)return true;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>-14&&a<r.len+3&&Math.abs(b)<r.w/2+4)return true}}if(Math.hypot(x-WD.statue[0],z-WD.statue[1])<30)return true;if(MBF){const dx=x-MBF.cx,dz=z-MBF.cz,u=dx*MBF.ux+dz*MBF.uz,v=-dx*MBF.uz+dz*MBF.ux;if(Math.abs(u)<62&&v>-14&&v<75)return true}return false};
+const noTree=(x,z)=>{if(QS.laneD(x,z)<3.5)return true;if(CPF&&inP(CPF.yard,x,z))return true;if(inPoly(JUB.poly,x,z))return true;if(x>STRIP.x0-12&&x<STRIP.x1+10&&z>STRIP.z0-10&&z<STRIP.z1+10)return true;{const C=SPORT.cricket;if(((x-C.x)/(C.rx+19))**2+((z-C.z)/(C.rz+19))**2<1)return true;if(x>-722&&x<-596&&z>440&&z<606)return true;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>-14&&a<r.len+3&&Math.abs(b)<r.w/2+4)return true}}if(Math.hypot(x-WD.statue[0],z-WD.statue[1])<30)return true;if(MBF){const dx=x-MBF.cx,dz=z-MBF.cz,u=dx*MBF.ux+dz*MBF.uz,v=-dx*MBF.uz+dz*MBF.ux;if(Math.abs(u)<62&&v>-14&&v<75)return true}return false};
 const TREEREC=[];function plant(x,z,s){dm.rotation.set(0,0,0);dm.scale.set(s,s,s);dm.position.set(x,2.5*s,z);dm.updateMatrix();trunk.setMatrixAt(nt,dm.matrix);
   dm.position.set(x,6.5*s,z);dm.rotation.y=R(0,1.5);dm.updateMatrix();leaf.setMatrixAt(nt,dm.matrix);dm.position.set(x,9.5*s,z);dm.updateMatrix();top.setMatrixAt(nt,dm.matrix);
   const r=rnd();if(r<.08)col.setHSL(.02,.72,.5);else if(r<.14)col.setHSL(.13,.8,.55);else if(r<.16)col.setHSL(.78,.4,.62);else col.setHSL(R(.24,.33),R(.45,.65),R(.24,.36));leaf.setColorAt(nt,col);top.setColorAt(nt,col);
@@ -1173,7 +1185,7 @@ function pullOut(c,side){// the driver/rider is dragged out and shoved away from
   else if(c.owner&&c.owner.st==='drive'){p=c.owner;if(c.pm&&c.pm.bay&&c.pm.bay.res===c)c.pm.bay.res=null;p.cm=null;loseCar(p);if(c.drv){c.hi.remove(c.drv.g);c.drv=null}c.drvLook=null;p.x=ox;p.z=oz;p.ch.g.visible=true;p.fy=0;launchBody(p,dx/d*3.4,dz/d*3.4,2.2,-4,false);hurt(p,4,false);say(p,pick(['My car!','Arre! That is my car!','Somebody stop him!']))}
   else{p=spawnPed(ox,oz,true);if(c.drvLook){scene.remove(p.ch.g);p.ch=makeChar(c.drvLook);c.drvLook=null;if(c.drv){c.hi.remove(c.drv.g);c.drv=null}}p.fy=0;launchBody(p,dx/d*3.4,dz/d*3.4,2.2,-4,false);hurt(p,4,false)}
   if(p)p.t=6;addWanted(1);banner('',c.kind?'Hey! That is my '+BK[c.kind].name+'!':'Hey! That is my car!','#fff',1.4)}
-function toggleCar(){if(P.arrest||P.ko!==0||P.gu>0||P.veh)return;
+function toggleCar(){if(P.arrest||P.ko!==0||P.gu>0||P.veh)return;if(P.mode==='foot'&&BAZ.bdoor&&Math.hypot(P.x-BAZ.x0,P.z-BAZ.cz)<2.4&&P.y<1.5){BAZ.bdoor.t=6;return}
   if(P.mode==='car'){const c=P.car,sp=Math.abs(c.speed);
     if(sp>4){// bailing out of a moving vehicle: you tumble out of the door
       if(c.kind){ejectPlayer(c,sp);return}const[x,z]=L2W(c,-1.5,0),v=carVel(c);P.mode='foot';P.car=null;P.ch.g.visible=true;P.x=x;P.z=z;P.y=c.y||0;P.fy=0;c.speed*=.6;launchBody(P,v[0]*.55-Math.cos(c.h)*2,v[1]*.55+Math.sin(c.h)*2,2.2,-3,true);P.hp-=Math.round(sp*.8);P.hurt=1;return}
@@ -1554,6 +1566,9 @@ const segClear=(ax,az,bx,bz,skip=0)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.cei
 // zebra crossing on BEL Road to the strip
 {const near=(x,z)=>{let b=-1,bd=1e9;for(let i=0;i<PN.x.length;i++){const d=(PN.x[i]-x)**2+(PN.z[i]-z)**2;if(d<bd){bd=d;b=i}}return b};
  const a=near(642,-639),b=pnAdd(661,-639);pnLink(a,b,true);for(const s of SHOPS){const id=pnAdd(s.x-(s.big?9:s.x-664>0?s.x-664:0)-0,s.z);PN.x[id]=663;pnLink(b,id)}}
+{const F=QS.feed,fz=[],ids=[];for(const L of QS.lanes)fz.push(L[0][1]);fz.push(F[0][1]);fz.sort((a,b)=>b-a);for(const z of fz){const id=pnAdd(F[0][0],z);if(ids.length)pnLink(ids[ids.length-1],id);ids.push(id)}
+ for(const L of QS.lanes){const s=ids[fz.indexOf(L[0][1])],Ln=Math.hypot(L[1][0]-L[0][0],L[1][1]-L[0][1]);let prev=s;for(let d=9.5;d<=Ln;d+=9.5){const id=pnAdd(L[0][0]+(L[1][0]-L[0][0])*d/Ln,L[0][1]+(L[1][1]-L[0][1])*d/Ln);pnLink(prev,id);prev=id}}
+ for(const k of[0,2]){const a=ids[k];let b=-1,bd=1e9;for(let i=0;i<PN.x.length;i++){if(PN.x[i]>72||PN.x[i]<55)continue;const d=Math.hypot(PN.x[i]-PN.x[a],PN.z[i]-PN.z[a]);if(d<bd&&segClear(PN.x[i],PN.z[i],PN.x[a],PN.z[a])){bd=d;b=i}}if(b>=0)pnLink(a,b)}}
 function pnNear(x,z,maxd=1e9){let b=-1,bd=maxd*maxd;for(let i=0;i<PN.x.length;i++){const d=(PN.x[i]-x)**2+(PN.z[i]-z)**2;if(d<bd){bd=d;b=i}}return b}
 // doors: a point just outside each building wall, joined to the nearest footpath with a clear line
 const DOORS=new Map();// BLD index -> {x,z,node}
@@ -1627,58 +1642,52 @@ function inBaz(x,z,m=0){return x>BAZ.x0+.3-m&&x<BAZ.x1-.3+m&&z>BAZ.z0+.3-m&&z<BA
    const m=new THREE.Mesh(G,mat);m.castShadow=shadow&&!mat.transparent;m.receiveShadow=true;scene.add(m)}MB.clear()};
  const wall=(x0,z0,x1,z1,h)=>{const t=.15;addPoly([[Math.min(x0,x1)-t,Math.min(z0,z1)-t],[Math.max(x0,x1)+t,Math.min(z0,z1)-t],[Math.max(x0,x1)+t,Math.max(z0,z1)+t],[Math.min(x0,x1)-t,Math.max(z0,z1)+t]],h)};
  const rect=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
- const G1=4.7,F2=4.7,F3=8.1,RF=11.5,PAR=12.3,dl=[-330.2,-325.8];
- // ---- base, ground-floor walls (buff brick, yellow plaster lintel band) with the doorway and two big grilled windows on the front
- box(mStone,X1-X0+.2,FL,W+.2,DXc,FL/2,cz,1.2);
- box(mBrick,.3,G1-FL,W,X0+.15,FL+(G1-FL)/2,cz,1.2);box(mBrick,X1-X0,G1-FL,.3,DXc,FL+(G1-FL)/2,Z0+.15,1.2);box(mBrick,X1-X0,G1-FL,.3,DXc,FL+(G1-FL)/2,Z1-.15,1.2);
- const fr=[[Z0,-339],[-332,dl[0]],[dl[1],-324],[-317,Z1]];for(const[a,b]of fr)box(mBrick,.3,G1-FL,b-a,X1-.15,FL+(G1-FL)/2,(a+b)/2,1.2);
- for(const[a,b]of[[-339,-332],[-324,-317]]){box(mBrick,.3,.9,b-a,X1-.15,FL+.45,(a+b)/2,1.2);box(mYellow,.32,G1-3.6,b-a,X1-.15,(3.6+G1)/2,(a+b)/2,1.2);
+ const G1=4.5,F2=4.5,F3=8.5,RF=12.5,PAR=13.3,dl=[-330.2,-325.8],BD=[cz-.6,cz+.6];
+ // ---- in the campus's own look: grey stone in 5 m bays, dark windows with light frames, concrete floor bands and parapet, a stepped tile porch roof
+ const tPlain=mk(16,g=>stone(g,GR)),tBay=mk(16,g=>{stone(g,GR);SWIN(g,2,14,4,11);g.fillStyle='#eae6dc';g.fillRect(8,4,1,7)});
+ const mSt=L({map:tPlain}),mBay=L({map:tBay}),mConc=XM.conc;
+ const boxT=(mat,w,h,d,x,y,z,tu,tv)=>{const g=new THREE.BoxGeometry(w,h,d),U=g.attributes.uv,D=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let k=0;k<4;k++){const i=f*4+k;U.setXY(i,U.getX(i)*D[f][0]/tu,U.getY(i)*D[f][1]/tv)}put(mat,g,x,y,z)};
+ const GH=G1-FL,gy=FL+GH/2;
+ box(mConc,X1-X0+.2,FL,W+.2,DXc,FL/2,cz,1.2);
+ // ground floor: stone walls; the doorway and two shop windows on the front, the service door at the back
+ boxT(mSt,X1-X0,GH,.3,DXc,gy,Z0+.15,5,4);boxT(mSt,X1-X0,GH,.3,DXc,gy,Z1-.15,5,4);
+ for(const[a,b]of[[Z0,BD[0]],[BD[1],Z1]])boxT(mSt,.3,GH,b-a,X0+.15,gy,(a+b)/2,5,4);boxT(mSt,.3,G1-2.75,BD[1]-BD[0],X0+.15,(2.75+G1)/2,cz,5,4);
+ const fr=[[Z0,-339],[-332,dl[0]],[dl[1],-324],[-317,Z1]];for(const[a,b]of fr)boxT(mSt,.3,GH,b-a,X1-.15,gy,(a+b)/2,5,4);
+ for(const[a,b]of[[-339,-332],[-324,-317]]){boxT(mSt,.3,.9,b-a,X1-.15,FL+.45,(a+b)/2,5,4);boxT(mSt,.32,G1-3.6,b-a,X1-.15,(3.6+G1)/2,(a+b)/2,5,4);
    box(mGrille,.04,3.6-FL-.9,b-a,X1+.02,(FL+.9+3.6)/2,(a+b)/2);box(mGlass,.03,3.6-FL-.9,b-a,X1-.12,(FL+.9+3.6)/2,(a+b)/2)}
- box(mYellow,.32,G1-3.45,dl[1]-dl[0],X1-.15,(3.45+G1)/2,cz,1.2);
- box(mYellow,.34,.35,W,X1-.15,G1-.17,cz,1.2);
- // the back (west) wall has a barred window behind the bakery
- box(mGrille,.04,1.5,4,X0-.02,2.6,cz);box(mGlass,.03,1.5,4,X0+.12,2.6,cz);
- // ---- upper floors: grey brick ends, cream concrete grid with strip windows in the middle (front and back), parapet
- box(mGrey,X1-X0,RF-G1,5,DXc,(G1+RF)/2,Z0+2.5,1.2);box(mGrey,X1-X0,RF-G1,5,DXc,(G1+RF)/2,Z1-2.5,1.2);
- box(mCream,X1-X0-.9,RF-G1,W-10,DXc-.45,(G1+RF)/2,cz,1.2);
- for(const f of[F2,F3]){for(const s of[1,-1]){const fx=s>0?X1-.35:X0-.12;
-   box(mCream2,.3,1.0,W-10,fx,f+.5,cz,1.2);box(mWin,.2,1.7,W-10,fx+s*.05,f+1.85,cz,1.6);box(mCream,1.4,.22,W-10,fx+s*.45,f+2.81,cz,1.2);box(mCream,.9,.18,W-10,fx+s*.25,f+.09,cz,1.2)}}
- for(let k=0;k<=4;k++){const z=-338+k*5;box(mCream,1.1,RF-G1+.5,.45,X1+.1,(G1+RF+.5)/2,z,1.2);box(mCream,1.1,RF-G1+.5,.45,X0-.1,(G1+RF+.5)/2,z,1.2)}
- box(mCream,X1-X0+.4,.25,W+.4,DXc,RF+.12,cz,1.2);for(const s of[1,-1]){box(mCream,.25,PAR-RF,W+.4,s>0?X1+.08:X0-.08,(RF+PAR)/2,cz,1.2);box(mCream,X1-X0+.4,PAR-RF,.25,DXc,(RF+PAR)/2,s>0?Z1+.08:Z0-.08,1.2)}
- box(mCream2,1.6,1.2,2.4,DXc-3,RF+.85,cz+6,1.2);// stair head on the roof
- // ---- verandah: tiled floor on a plinth, a long sloping red-tile roof on round white columns, brown fascia
- const VX=48.6,EAV=3.5;box(mVF,VX-X1,FL,W,(X1+VX)/2,FL/2,cz,1);
- {const run=VX+.4-X1,rise=(G1+.05)-EAV,len=Math.hypot(run,rise),a=Math.atan2(rise,run);box(mTile,len,.14,W+.6,X1+run/2,(G1+.05+EAV)/2,cz,1,0,0,-a)}
- box(mBrown,.08,.32,W+.6,VX+.42,EAV-.12,cz);
- for(const z of[-342.5,-336.5,-319.5,-313.5]){cyl(mCol,.17,EAV-FL,VX-.1,(FL+EAV)/2,z);addPoly(rect(VX-.32,z-.22,VX+.12,z+.22),4)}
- // gabled entrance porch over the steps
- {const px0=X1,px1=51.4,pz0=cz-3.1,pz1=cz+3.1,ridge=6.3,eave=4.55,half=(pz1-pz0)/2+.3,len=Math.hypot(half,ridge-eave),a=Math.atan2(ridge-eave,half);
-  for(const s of[1,-1])box(mTile,px1-px0+.5,.14,len,(px0+px1)/2+.25,(ridge+eave)/2,cz+s*half/2,1,0,s*a);
-  for(const s of[1,-1])box(mBrown,.1,.28,len+.1,px1+.5,(ridge+eave)/2-.05,cz+s*half/2,0,0,s*a);
-  for(let k=0;k<7;k++){const h=(ridge-eave-.15)*(1-k/7),y=eave+(ridge-eave)*k/7;box(mCream,.1,(ridge-eave)/7,2*half*(1-(k+.5)/7)*.95,px1+.42,y+(ridge-eave)/14,cz)}
-  box(mBrown,.2,.3,pz1-pz0+.6,px1+.3,eave-.15,cz);
-  {const sh=new THREE.Shape();sh.moveTo(-half,0);sh.lineTo(half,0);sh.lineTo(0,ridge-eave);sh.lineTo(-half,0);const tg=new THREE.Mesh(new THREE.ShapeGeometry(sh),mCream);tg.rotation.y=Math.PI/2;tg.position.set(px1+.15,eave,cz);scene.add(tg);
-   box(mSign,.06,.62,3.5,px1+.47,5.02,cz)}box(mCream,px1-px0,.06,pz1-pz0,(px0+px1)/2,eave-.18,cz);
-  for(const z of[pz0+.35,pz1-.35]){cyl(mCol,.18,eave-.3-FL,px1-.1,(FL+eave-.3)/2+.0,z);addPoly(rect(px1-.33,z-.23,px1+.13,z+.23),4)}
-  B.lamp=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.3),L({color:0xfff3c4,emissive:0x000000}));B.lamp.position.set(px1+.6,eave-.4,cz);B.lamp.userData.dyn=true;scene.add(B.lamp)}
- // the board over the door
-
- // ---- steps, path to the footpath, stone planters
- box(mGran,.5,.3,6,VX+.25,.15,cz,1);box(mGran,.5,.15,6,VX+.75,.075,cz,1);box(mPave,52.6-(VX+1),.04,4,(VX+1+52.6)/2,.02,cz,1.2);
- for(const s of[-1,1]){box(mStone,52.4-(VX+1),.32,.5,(VX+1+52.4)/2,.16,cz+s*2.35,1);box(mPlant,52.2-(VX+1.2),.3,.32,(VX+1+52.4)/2,.45,cz+s*2.35,1)}
- addPoly(rect(VX+1,cz-2.6,52.4,cz-2.1),.32);addPoly(rect(VX+1,cz+2.1,52.4,cz+2.6),.32);
- // ---- verandah furniture: green steel benches, stacked blue water cans, steel bins
+ boxT(mSt,.32,G1-3.45,dl[1]-dl[0],X1-.15,(3.45+G1)/2,cz,5,4);
+ // upper floors: a wide window in every bay, the two end bays on the front and back left blank; windows round the sides too
+ for(const f of[F2,F3]){const y=f+2;
+   boxT(mBay,X1-X0,4,W-10,DXc,y,cz,5,4);for(const s of[-1,1]){const zc=s<0?Z0+2.5:Z1-2.5;boxT(mSt,X1-X0,4,5,DXc,y,zc,5,4);boxT(mBay,X1-X0,4,.04,DXc,y,s<0?Z0-.02:Z1+.02,4.5,4)}}
+ for(const y of[G1,F3])box(mConc,X1-X0+.3,.28,W+.3,DXc,y,cz,1.2);
+ box(mConc,X1-X0+.5,PAR-RF,W+.5,DXc,(RF+PAR)/2,cz,1.2);box(FLAT,X1-X0-.3,.05,W-.3,DXc,PAR+.01,cz);
+ box(mConc,1.6,1.2,2.4,DXc-3,PAR+.6,cz+6,1.2);// stair head on the roof
+ // a concrete sunshade along the front either side of the porch
+ for(const[a,b]of[[Z0,cz-3.1],[cz+3.1,Z1]])box(mConc,.9,.12,b-a,X1+.45,3.95,(a+b)/2,1.2);
+ // a raised concrete walk along the front; the porch, its steps and the path out to the footpath
+ const VX=47.7,PX_=48.6;box(mConc,VX-X1,FL,W,(X1+VX)/2,FL/2,cz,1.2);box(mConc,PX_-VX,FL,6.2,(VX+PX_)/2,FL/2,cz,1.2);
+ box(mConc,.5,.3,6,PX_+.25,.15,cz,1.2);box(mConc,.5,.15,6,PX_+.75,.075,cz,1.2);box(mConc,52.6-(PX_+1),.04,4,(PX_+1+52.6)/2,.02,cz,1.2);
+ for(const z of[cz-2.85,cz-1.7,cz+1.7,cz+2.85]){box(mCol,.34,3.75-FL,.34,PX_-.25,(FL+3.75)/2,z);addPoly(rect(PX_-.42,z-.17,PX_-.08,z+.17),4)}
+ box(mConc,PX_-X1+.1,.3,6.4,(X1+PX_)/2,3.75,cz,1.2);box(mSign,.06,.5,3.1,PX_-.04,3.38,cz);
+ tileRoof(rect(X1,cz-3.1,PX_,cz+3.1),3.9,.35);
+ B.lamp=new THREE.Mesh(new THREE.BoxGeometry(.3,.12,.3),L({color:0xfff3c4,emissive:0x000000}));B.lamp.position.set(PX_-1.2,3.53,cz);B.lamp.userData.dyn=true;scene.add(B.lamp);
+ // ---- along the front: green steel benches, stacked blue water cans, steel bins
  for(const z0 of[-338.4,-335.6]){box(mGreen,.5,.06,2.4,46.3,FL+.45,z0+1.2);box(mGreen,.06,.5,2.4,46.05,FL+.72,z0+1.2);for(const dz of[.15,1.2,2.25])box(mBlack,.45,.45,.05,46.3,FL+.22,z0+dz);addPoly(rect(45.95,z0,46.6,z0+2.4),FL+.5)}
  for(let i=0;i<4;i++)for(let j=0;j<9;j++)for(let k=0;k<(j<7?3:2);k++)cyl(mCan,.15,.5,45.9+i*.34,FL+.25+k*.5,-322.6+j*.34,8);addPoly(rect(45.7,-322.8,47.3,-319.6),FL+1.5);
- for(const z of[-339.4,-317.2]){cyl(mSteel,.2,.75,47.9,FL+.37,z,10);addPoly(rect(47.7,z-.2,48.1,z+.2),FL+.8)}
- // ---- collision: walls with the doorway, floor, verandah and steps you can walk on
- wall(X0,Z0,X0,Z1,PAR);wall(X0,Z0,X1,Z0,PAR);wall(X0,Z1,X1,Z1,PAR);wall(X1,Z0,X1,dl[0],PAR);wall(X1,dl[1],X1,Z1,PAR);
- addPoly(rect(X1,Z0,VX,Z1),FL,true);addPoly(rect(X0,Z0,X1,Z1),FL,true);addPoly(rect(VX,cz-3,VX+.5,cz+3),.3,true);addPoly(rect(VX+.5,cz-3,VX+1,cz+3),.15,true);
+ for(const z of[-339.4,-317.2]){cyl(mSteel,.2,.75,47.3,FL+.37,z,10);addPoly(rect(47.1,z-.2,47.5,z+.2),FL+.8)}
+ // ---- the service door at the back: plain steel, a concrete step; only you use it (F beside it), and never the crowd
+ box(mConc,.6,.25,1.8,X0-.3,.125,cz,1.2);addPoly(rect(X0-.6,cz-.9,X0,cz+.9),.25,true);
+ {const g=new THREE.Group();g.position.set(X0-.04,0,BD[0]);const d=new THREE.Mesh(new THREE.BoxGeometry(.06,2.3,1.2),L({color:0x5e6b74}));d.position.set(0,FL+1.15,.6);d.castShadow=true;g.add(d);
+  const h=new THREE.Mesh(new THREE.BoxGeometry(.1,.05,.18),mSteel);h.position.set(-.06,FL+1.1,1.0);g.add(h);g.userData.dyn=true;scene.add(g);B.bdoor={g,a:0,t:0,sol:addPoly(rect(X0-.12,BD[0],X0+.12,BD[1]),PAR)}}
+ box(mConc,.3,.12,1.6,X0-.2,FL+2.45,cz,1.2);
+ // ---- collision: walls with the doorway and service door, the floor, the front walk, porch and steps you can walk on
+ wall(X0,Z0,X0,BD[0],PAR);wall(X0,BD[1],X0,Z1,PAR);wall(X0,Z0,X1,Z0,PAR);wall(X0,Z1,X1,Z1,PAR);wall(X1,Z0,X1,dl[0],PAR);wall(X1,dl[1],X1,Z1,PAR);
+ addPoly(rect(X1,Z0,VX,Z1),FL,true);addPoly(rect(VX,cz-3.1,PX_,cz+3.1),FL,true);addPoly(rect(X0,Z0,X1,Z1),FL,true);addPoly(rect(PX_,cz-3,PX_+.5,cz+3),.3,true);addPoly(rect(PX_+.5,cz-3,PX_+1,cz+3),.15,true);
  flush(true);
  // ---- inside: tiled floor, white beamed ceiling, square pillars, tube lights, fans
  const ix0=X0+.32,ix1=X1-.32,iz0=Z0+.32,iz1=Z1-.32,CE=4.35;
  box(mFloor,ix1-ix0,.02,iz1-iz0,(ix0+ix1)/2,FL+.01,cz,1.2);box(mCeil,ix1-ix0,.1,iz1-iz0,(ix0+ix1)/2,CE+.05,cz);
- box(mWhiteIn,.04,CE-FL,iz1-iz0,ix0+.02,(FL+CE)/2,cz);box(mWhiteIn,ix1-ix0,CE-FL,.04,(ix0+ix1)/2,(FL+CE)/2,iz0+.02);box(mWhiteIn,ix1-ix0,CE-FL,.04,(ix0+ix1)/2,(FL+CE)/2,iz1-.02);
+ for(const[a,b]of[[iz0,cz-.6],[cz+.6,iz1]])box(mWhiteIn,.04,CE-FL,b-a,ix0+.02,(FL+CE)/2,(a+b)/2);box(mWhiteIn,.04,CE-2.75,1.2,ix0+.02,(2.75+CE)/2,cz);box(mWhiteIn,ix1-ix0,CE-FL,.04,(ix0+ix1)/2,(FL+CE)/2,iz0+.02);box(mWhiteIn,ix1-ix0,CE-FL,.04,(ix0+ix1)/2,(FL+CE)/2,iz1-.02);
  for(const[a,b]of[[iz0,-339],[-332,dl[0]],[dl[1],-324],[-317,iz1]])box(mWhiteIn,.04,CE-FL,b-a,ix1-.02,(FL+CE)/2,(a+b)/2);for(const[a,b]of[[-339,-332],[-324,-317]]){box(mWhiteIn,.04,.9,b-a,ix1-.02,FL+.45,(a+b)/2);box(mWhiteIn,.04,CE-3.6,b-a,ix1-.02,(3.6+CE)/2,(a+b)/2)}
  box(mWhiteIn,.04,CE-3.45,dl[1]-dl[0],ix1-.02,(3.45+CE)/2,cz);
  const PX=[33,39],PZ=[-338,-333,-323,-318];
@@ -1703,20 +1712,21 @@ function inBaz(x,z,m=0){return x>BAZ.x0+.3-m&&x<BAZ.x1-.3+m&&z>BAZ.z0+.3-m&&z<BA
  box(mShelf,2.6,1.0,.8,43.1,FL+.5,-336.1);box(mOrange,2.6,.06,.82,43.1,FL+1.02,-336.1);box(mDark,.45,.25,.4,42.6,FL+1.17,-336.2);box(mDark,.05,.35,.45,43.4,FL+1.3,-336.35);addPoly(rect(41.8,-336.5,44.4,-335.7),FL+1.05);
  for(let k=0;k<6;k++)box(mRed,.55,.16,.4,44.55,FL+.1+k*.17,-324.9);addPoly(rect(44.25,-325.15,44.85,-324.65),FL+1);
  box(mShelf,3.2,2.1,.7,42.9,FL+1.05,iz1-.36);box(mCooler,3.0,1.8,.04,42.9,FL+1.05,iz1-.73);for(let r=0;r<4;r++)box(mProd[2],2.8,.3,.3,42.9,FL+.4+r*.45,iz1-.5,1.4);addPoly(rect(41.3,iz1-.72,44.5,iz1),FL+2.1);
- box(mShelf,.9,.95,6,ix0+.75,FL+.48,cz);box(mGlass,.85,.32,5.9,ix0+.75,FL+1.12,cz);for(let k=0;k<14;k++)box(mBun,.18,.1,.18,ix0+.6+(k%2)*.3,FL+1.0,cz-2.6+k*.4);addPoly(rect(ix0,cz-3,ix0+1.2,cz+3),FL+1.3);
+ for(const s of[-1,1]){const zc=cz+s*2.05;box(mShelf,.9,.95,1.9,ix0+.75,FL+.48,zc);box(mGlass,.85,.32,1.8,ix0+.75,FL+1.12,zc);for(let k=0;k<8;k++)box(mBun,.18,.1,.18,ix0+.6+(k%2)*.3,FL+1.0,zc-.75+(k>>1)*.5);addPoly(rect(ix0,zc-.95,ix0+1.2,zc+.95),FL+1.3)}
  box(mDark,.15,.12,.2,ix1-.2,CE-.25,iz0+.3);
  flush(false);
  // ---- shutters (front door and both windows) roll down from boxes under the lintel
  for(const[a,b,top]of[[dl[0],dl[1],3.45],[-339,-332,3.6],[-324,-317,3.6]]){const h=top-FL,m=new THREE.Mesh(new THREE.BoxGeometry(.05,h,b-a),mShut);m.position.set(X1+.1,FL+h/2,(a+b)/2);m.userData.dyn=true;scene.add(m);
    const hb=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,b-a+.1),mSteel);hb.position.set(X1+.18,top+.15,(a+b)/2);scene.add(hb);B.shut.push({m,h,top})}
  B.door=addPoly(rect(X1-.05,dl[0],X1+.25,dl[1]),PAR);
- // ---- two stray dogs asleep on the steps
- for(const[x,z,h,c]of[[VX+.35,cz-1.4,.4,0xb4762e],[VX+.75,cz+1.2,2.6,0xd8b78a]]){const g=new THREE.Group(),m=L({color:c}),d=L({color:0x3a2a1a});const bx=(w,hh,dd,x,y,z,mm=m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,hh,dd),mm);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
-   const body=bx(.32,.24,.75,0,.14,0);bx(.26,.2,.28,.02,.12,.48);bx(.12,.08,.14,.03,.1,.66);bx(.06,.04,.05,.04,.13,.73,d);bx(.07,.1,.04,-.08,.25,.45);bx(.07,.1,.04,.12,.25,.45);bx(.06,.06,.4,.12,.05,-.48);for(const s of[-1,1])bx(.1,.08,.3,s*.12,.04,.3);
-   g.position.set(x,(x<VX+.5?.3:.15),z);g.rotation.y=h;g.userData.dyn=true;scene.add(g);B.dogs.push({g,body,ph:rnd()*6,x,z,wake:0})}
+ // ---- the plot's low boundary wall: a wide gate to the road, a side gate on the south for the back of the building
+ {const H=1.15,T=.25,segs=[[23,-350,52.3,-350],[23,-350,23,-309.5],[23,-309.5,28,-309.5],[30.6,-309.5,52.3,-309.5],[52.3,-350,52.3,cz-3.3],[52.3,cz+3.3,52.3,-309.5]];B.wall=segs;
+  for(const[x0,z0,x1,z1]of segs){const L=Math.hypot(x1-x0,z1-z0),hz=x0===x1;box(WALLM,hz?T:L+T,H,hz?L+T:T,(x0+x1)/2,H/2,(z0+z1)/2,1.2);box(COPE,hz?T+.12:L+T+.12,.1,hz?L+T+.12:T+.12,(x0+x1)/2,H+.05,(z0+z1)/2);
+    addPoly(rect(Math.min(x0,x1)-T/2,Math.min(z0,z1)-T/2,Math.max(x0,x1)+T/2,Math.max(z0,z1)+T/2),H+.1)}
+  for(const z of[cz-3.3,cz+3.3])box(PIL,.55,1.7,.55,52.3,.85,z,1.2);for(const x of[28,30.6])box(PIL,.5,1.6,.5,x,.8,-309.5,1.2);flush(true)}
  // ---- the shop's entrance on the walking network; paths that would cut through the building are dropped
- B.node=pnAdd(VX+1.4,cz);{let b=-1,bd=1e9;for(let i=0;i<PN.x.length-1;i++){const d=Math.hypot(PN.x[i]-(VX+1.4),PN.z[i]-cz);if(d<bd&&d>2&&!inBaz(PN.x[i],PN.z[i],1))if(segClear(PN.x[i],PN.z[i],VX+1.4,cz)){bd=d;b=i}}if(b>=0)pnLink(B.node,b)}
- {const hit=(a,b)=>{for(let k=0;k<=20;k++){const t=k/20;if(inBaz(PN.x[a]+(PN.x[b]-PN.x[a])*t,PN.z[a]+(PN.z[b]-PN.z[a])*t,1.2))return true}return false};for(let u=0;u<PN.adj.length;u++)PN.adj[u]=PN.adj[u].filter(([v])=>!hit(u,v))}
+ B.node=pnAdd(50,cz);{const gn=pnAdd(54,cz);for(let i=0;i<PN.x.length-2;i++)if(Math.abs(PN.x[i]-54)<1.5&&Math.abs(PN.z[i]-cz)<7)pnLink(gn,i);pnLink(B.node,gn)}{let b=-1,bd=1e9;for(let i=0;i<PN.x.length-1;i++){const d=Math.hypot(PN.x[i]-50,PN.z[i]-cz);if(d<bd&&d>2&&!inBaz(PN.x[i],PN.z[i],1))if(segClear(PN.x[i],PN.z[i],50,cz)){bd=d;b=i}}if(b>=0)pnLink(B.node,b)}
+ {const onW=(x,z)=>B.wall.some(([x0,z0,x1,z1])=>x>Math.min(x0,x1)-.5&&x<Math.max(x0,x1)+.5&&z>Math.min(z0,z1)-.5&&z<Math.max(z0,z1)+.5);const hit=(a,b)=>{for(let k=0;k<=30;k++){const t=k/30,x=PN.x[a]+(PN.x[b]-PN.x[a])*t,z=PN.z[a]+(PN.z[b]-PN.z[a])*t;if(inBaz(x,z,1.2)||onW(x,z))return true}return false};for(let u=0;u<PN.adj.length;u++)PN.adj[u]=PN.adj[u].filter(([v])=>!hit(u,v))}
  // the footpath is let down where the path meets it, and the bazaar's staff live next door in the Staff Quarters
  {const s=nearEdge(53.9,cz);BAYS.push(bayRoad({x:53.9,z:cz,h:Math.PI/2,type:'perpRev',group:'cut',ei:s.ei,si:s.i,occ:null,res:null}))}
  {let best=-1,bd=1e9;BLD.forEach((b,i)=>{if(b.name&&/Staff Quarters/.test(b.name)&&DOORS.has(i)){const d=Math.hypot(b.cx-DXc,b.cz-cz);if(d<bd){bd=d;best=i}}});B.quarters=best>=0?DOORS.get(best):{x:40,z:-372,node:pnNear(40,-372,60)}}
@@ -1729,24 +1739,23 @@ function bazUpdate(dt,q){const B=BAZ,t=DN.t,open=BAZH(t);B.open=open;if(!B.init)
   if(fr%20===0){let n=0;for(const p of peds)if(p.st==='shopping')n++;B.inside=n;B.queue=B.queue.filter(p=>p.st==='shopping'&&p.sp)}
   const youIn=P.mode==='foot'&&inBaz(P.x,P.z)&&P.y<3;B.youIn=youIn;
   // shutters: up while open; after hours down, but the door shutter stays half up while anyone is still inside
-  const staffIn=B.staff.some(p=>!p.gone&&(inBaz(p.x,p.z,.6)||p.bz.ph==='come'&&inBaz(p.x,p.z,7)));B.shT=open?0:(B.inside>0||youIn||staffIn?.5:1);if(B.lt===undefined||Math.abs(t-B.lt)>.05&&Math.abs(t-B.lt)<23.9)B.sh=B.shT;B.lt=t;B.sh+=clamp(B.shT-B.sh,-.35*dt,.35*dt);
+  const staffIn=B.staff.some(p=>!p.gone&&(inBaz(p.x,p.z,.6)||p.bz.ph==='come'&&inBaz(p.x,p.z,7)));B.shT=open?0:(B.inside>0||staffIn?.5:1);if(B.lt===undefined||Math.abs(t-B.lt)>.05&&Math.abs(t-B.lt)<23.9)B.sh=B.shT;B.lt=t;B.sh+=clamp(B.shT-B.sh,-.35*dt,.35*dt);
   B.shut.forEach((s,i)=>{const k=i===0?B.sh:Math.min(1,B.sh*2);s.m.scale.y=Math.max(.02,k);s.m.position.y=s.top-s.h*Math.max(.02,k)/2;s.m.visible=k>.03});B.door.off=B.sh<.9;
   // lights: on while open or while anyone is inside
-  const lt=open||B.inside>0||youIn?1:0;B.lit+=clamp(lt-B.lit,-dt,dt);const e=B.lit;B.mats.mTube.emissive.setRGB(e,e,e*.96);B.mats.mWhiteIn.emissive.setRGB(.3*e,.3*e,.29*e);B.mats.mCeil.emissive.setRGB(.42*e,.42*e,.41*e);B.mats.mFloor.emissive.setRGB(.2*e,.2*e,.19*e);B.mats.mCooler.emissive.setRGB(.25*e,.45*e,.6*e);
+  const lt=open||B.inside>0?1:youIn?.16:0;B.lit+=clamp(lt-B.lit,-dt,dt);const e=B.lit;B.mats.mTube.emissive.setRGB(e,e,e*.96);B.mats.mWhiteIn.emissive.setRGB(.3*e,.3*e,.29*e);B.mats.mCeil.emissive.setRGB(.42*e,.42*e,.41*e);B.mats.mFloor.emissive.setRGB(.2*e,.2*e,.19*e);B.mats.mCooler.emissive.setRGB(.25*e,.45*e,.6*e);
   B.lamp.material.emissive.setHex(DN.night>.3?0xffe9a8:0);
   if(B.lit>.5)for(const f of B.fans)f.rotation.y+=dt*9;
-  for(const d of B.dogs){d.ph+=dt;const s=1+Math.sin(d.ph*1.6)*.025;d.body.scale.set(s,1+Math.sin(d.ph*1.6)*.05,1);
-    const near=P.mode==='foot'&&Math.hypot(P.x-d.x,P.z-d.z)<3&&Math.hypot(P.vx||0,P.vz||0)>6;if(near&&d.wake<=0){d.wake=2.5;beep(320,.08,'square',.05);setTimeout(()=>beep(300,.1,'square',.05),160)}
-    d.wake-=dt;d.g.children[1].position.y=.12+(d.wake>0?.14:0);d.g.children[2].position.y=.1+(d.wake>0?.14:0)}
+  {const D=B.bdoor;D.t-=dt;const inWay=Math.abs(P.x-B.x0)<.7&&Math.abs(P.z-B.cz)<.8;const tg=D.t>0||inWay?1:0;D.a+=clamp(tg-D.a,-dt*1.6,dt*1.6);D.g.rotation.y=-D.a*1.5;D.sol.off=D.a>.6;
+    const near=P.mode==='foot'&&Math.hypot(P.x-B.x0,P.z-B.cz)<2.4&&D.a<.1;if(near&&!B.bdHint){B.bdHint=1;banner('Service door','F to open','#fff',1.6)}if(!near&&Math.hypot(P.x-B.x0,P.z-B.cz)>4)B.bdHint=0}
   if(B.closing&&youIn&&(B.said||0)<performance.now()){const c=B.staff.find(p=>p.bz&&p.bz.job==='cash');if(c)say(c,pick(['Closing time, sir!','We are closing, please bill','Shop closing now']));B.said=performance.now()+12000}
   // staff: two from the Staff Quarters next door, there a little before opening, home after closing up
-  const shift=(t>=6.7&&t<21.25)||B.inside>0||youIn;B.staff=B.staff.filter(p=>!p.gone);
+  const shift=(t>=6.7&&t<21.25)||B.inside>0;B.staff=B.staff.filter(p=>!p.gone);
   if(shift&&B.staff.length<2&&(B.spawnT=(B.spawnT||0)-dt)<=0){B.spawnT=2;const jobs=['cash','stock'].filter(j=>!B.staff.some(p=>p.bz.job===j));
     for(const job of jobs){const inside=open&&t>7.05;const Q=B.quarters;const p=spawnPed(inside?(job==='cash'?B.CASH[0]:35):Q.x,inside?(job==='cash'?B.CASH[1]:-331.5):Q.z,false);scene.remove(p.ch.g);
       p.ch=makeChar(randLook(rnd()<.5?'student':'prof'));p.role='bazstaff';p.st='bz';p.bz={job,ph:inside?'work':'come',wp:null,t:0};B.staff.push(p)}}}
 // a member of staff: walk over from the quarters, in through the door, to the till or along the shelves; at closing, out and home
 function bazStaffStep(p,dt,q,dP){const B=BAZ,Z=p.bz,t=DN.t;p.ch.g.visible=true;let tx=null,tz=null,sp=0;
-  const home=!((t>=6.7&&t<21.25)||B.inside>0||B.youIn)||(!BAZH(t)&&t>=21&&B.inside===0&&!B.youIn);
+  const home=!((t>=6.7&&t<21.25)||B.inside>0)||(!BAZH(t)&&t>=21&&B.inside===0);
   if(home&&Z.ph!=='home'){Z.ph='home';Z.wp=null}
   if(Z.ph==='come'||Z.ph==='home'){if(!Z.wp){const nearB=inBaz(p.x,p.z,4),a=Z.ph==='home'&&nearB?B.node:pnNear(p.x,p.z,80),b=Z.ph==='come'?B.node:B.quarters.node;const path=pnPath(a,b)||[];Z.wp=path.map(n=>[PN.x[n],PN.z[n]]);
       if(Z.ph==='come')Z.wp.push([47,B.cz],[44,B.cz],...(Z.job==='cash'?[[41.2,-333.6],[41.2,-337.3],B.CASH]:[[40.4,-331.5],[35,-331.5]]));else if(nearB){Z.wp.unshift([44,B.cz],[47,B.cz],[49.6,B.cz]);if(inBaz(p.x,p.z)&&Z.job==='cash')Z.wp.unshift([41.2,-337.3],[41.2,-333.6])}Z.i=0;Z.st=0}
@@ -1759,14 +1768,14 @@ function bazStaffStep(p,dt,q,dP){const B=BAZ,Z=p.bz,t=DN.t;p.ch.g.visible=true;l
   if(sp>0&&tx!==null){p.h+=angDiff(Math.atan2(tx-p.x,tz-p.z),p.h)*Math.min(1,8*dt);const d=Math.hypot(tx-p.x,tz-p.z);const st=Math.min(d,sp*dt);p.x+=Math.sin(p.h)*st;p.z+=Math.cos(p.h)*st;collide(p,.33)}
   p.ch.g.position.set(p.x,0,p.z);p.ch.g.rotation.y=p.h;gait(p,p.ch,dt)}
 // shoppers: only set out while it's open with time to spare; walk an aisle or two, stop at the shelves, pay, and leave with a carry bag
-function bazOK(p){const B=BAZ,t=DN.t;if(!BAZH(t)||B.inside>=10)return false;const d=Math.hypot(p.x-47,p.z-B.cz),tt=t+d/1.3/3600;return tt<20.6&&BAZH(tt)}
+function bazOK(p){const B=BAZ,t=DN.t;if(!BAZH(t)||B.inside>=10||p.shopped&&performance.now()-p.shopped<9e5)return false;const d=Math.hypot(p.x-47,p.z-B.cz),tt=t+d/1.3/3600;return tt<20.6&&BAZH(tt)}
 function bazEnter(p){const B=BAZ;if(!B.open||DN.t>=20.83||B.sh>.4){say(p,pick(['Closed already!','Arre, shop is closed','Missed it…']));p.st='idle';p.t=R(1,2);return}
   const wp=[[44.2,B.cz+R(-1.2,1.2)],[40.4,B.cz+R(-1,1)]],n=1+(rnd()<.55?1:0),used=new Set();for(let k=0;k<n;k++){let a;do{a=B.AISLES[(rnd()*B.AISLES.length)|0]}while(used.has(a)&&used.size<B.AISLES.length);used.add(a);
     wp.push([40.4,a],[R(31.2,38.6),a,'browse'],[40.4,a])}
   wp.push([40.4,-333.4],[B.BILL[0],B.BILL[1],'bill'],[44.2,B.cz-1],[49.4,B.cz],[51.2,B.cz+R(-1,1)]);p.sp={wp,i:0,t:0};p.st='shopping'}
 function shopStep(p,dt){const B=BAZ,S=p.sp;if(!S){p.st='idle';p.t=1;return}p.ch.g.visible=true;
   if(B.closing&&S.wp[S.i]&&S.wp[S.i][2]==='browse'){S.i=S.wp.findIndex(w=>w[2]==='bill')-1;if(S.i<0)S.i=0}
-  let w=S.wp[S.i];if(!w){p.sp=null;if(!p.bagM){const b=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.12),M(0xf2f2ee));b.position.set(0,-.95,.05);p.ch.la.add(b);p.bagM=b}nextTask(p);return}
+  let w=S.wp[S.i];if(!w){p.sp=null;p.shopped=performance.now();if(!p.bagM){const b=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.12),M(0xf2f2ee));b.position.set(0,-.95,.05);p.ch.la.add(b);p.bagM=b}nextTask(p);return}
   // the billing queue: a line running back from the counter; the one at the front is billed
   let qk=-1;if(w[2]==='bill'){if(!B.queue.includes(p))B.queue.push(p);qk=B.queue.indexOf(p);w=[B.BILL[0],B.BILL[1]+qk*.8,'bill']}
   const dx=w[0]-p.x,dz=w[1]-p.z,d=Math.hypot(dx,dz);
@@ -1809,7 +1818,16 @@ function buildKerbs(){const cuts=[];// rectangles (in their own frame) where the
   const cross=[];for(let u=0;u<PN.x.length;u++)for(const[v,,cr]of PN.adj[u])if(cr&&u<v)cross.push([PN.x[u],PN.z[u],PN.x[v],PN.z[v]]);
   const segD=(x,z,q)=>{const dx=q[2]-q[0],dz=q[3]-q[1],L2=dx*dx+dz*dz||1,t=clamp(((x-q[0])*dx+(z-q[1])*dz)/L2,0,1);return Math.hypot(x-q[0]-dx*t,z-q[1]-dz*t)};
   const TP=[],TU=[],TN=[],FP_=[],FN=[];
-  for(const e of RE){const w=RW[e.k],ta=NODES[e.a].adj.length>1?NODES[e.a].w/2+FP:0,tb=NODES[e.b].adj.length>1?NODES[e.b].w/2+FP:0,t=trim(e,ta,tb);if(!t)continue;
+  // footpaths must not run into another road, across a junction, over another road's footpath or fold over their own road at a bend:
+  // every metre of footpath is tested against the carriageways and footpaths near it, and the stretches that clash are left out
+  const TR=RE.map(e=>trim(e,NODES[e.a].adj.length>1?NODES[e.a].w/2+FP:0,NODES[e.b].adj.length>1?NODES[e.b].w/2+FP:0)),EG=new Map(),gk=(x,z)=>Math.floor(x/24)+','+Math.floor(z/24);
+  RE.forEach((e,ei)=>{for(let i=0;i<e.length-1;i++){const a=e[i],b=e[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;for(let s=0;s<=L+6;s+=6){const f=Math.min(1,s/L),x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const k=(Math.floor(x/24)+dx)+','+(Math.floor(z/24)+dz);let l=EG.get(k);if(!l)EG.set(k,l=new Set());l.add(ei)}}}});
+  const NG=NODES.filter(n=>n.adj.length>1);
+  const plD=(x,z,p)=>{let b=1e9;if(!p)return b;for(let i=0;i<p.length-1;i++)b=Math.min(b,segD(x,z,[p[i][0],p[i][1],p[i+1][0],p[i+1][1]]));return b};
+  const clash=(x,z,ei)=>{for(const n of NG)if(Math.hypot(x-n.x,z-n.z)<n.w/2+.3)return true;const l=EG.get(gk(x,z));if(!l)return false;
+    for(const ej of l){const w2=RW[RE[ej].k]/2;if(plD(x,z,RE[ej])<w2-(ej===ei?.1:-.1))return true;if(ej<ei&&TR[ej]&&plD(x,z,TR[ej])<w2+FP-.25)return true}return false};
+  for(let ei=0;ei<RE.length;ei++){const e=RE[ei],w=RW[e.k],t=TR[ei];if(!t)continue;
     // resample the trimmed centreline about every metre
     const S=[];let acc=0;for(let i=0;i<t.length-1;i++){const a=t[i],b=t[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<1e-3)continue;const n=Math.max(1,Math.round(L));for(let k=0;k<n;k++){const f=k/n;S.push({x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,tx:(b[0]-a[0])/L,tz:(b[1]-a[1])/L,s:acc+L*f})}acc+=L}
     {const a=t[t.length-2],b=t[t.length-1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;S.push({x:b[0],z:b[1],tx:(b[0]-a[0])/L,tz:(b[1]-a[1])/L,s:acc})}
@@ -1818,15 +1836,15 @@ function buildKerbs(){const cuts=[];// rectangles (in their own frame) where the
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of S){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}x0-=16;x1+=16;z0-=16;z1+=16;
     const crN=cross.filter(q=>Math.max(q[0],q[2])>x0&&Math.min(q[0],q[2])<x1&&Math.max(q[1],q[3])>z0&&Math.min(q[1],q[3])<z1),cuN=cuts.filter(c=>c.x>x0&&c.x<x1&&c.z>z0&&c.z<z1);
     for(const side of[1,-1]){// height profile: raised, cut where crossings and bays meet it, sloping 1.2-1.5 m into every cut and at both ends
-      const mid=w/2+FP/2,cut=S.map(p=>{const mx=p.x+p.tz*side*mid,mz=p.z-p.tx*side*mid;for(const q of crN)if(segD(mx,mz,q)<1.3)return true;
+      const mid=w/2+FP/2,drop=S.map(p=>{for(const l of[w/2+.35,mid,w/2+FP-.3])if(clash(p.x+p.tz*side*l,p.z-p.tx*side*l,ei))return true;return false}),cut=S.map((p,i)=>{if(drop[i])return true;const mx=p.x+p.tz*side*mid,mz=p.z-p.tx*side*mid;for(const q of crN)if(segD(mx,mz,q)<1.3)return true;
         for(const c of cuN){const dx=mx-c.x,dz=mz-c.z;if(Math.abs(dx*c.fx+dz*c.fz)<c.a&&Math.abs(dx*c.fz-dz*c.fx)<c.l)return true}return false});
       const n=S.length,d=new Array(n).fill(1e9);for(let i=0;i<n;i++){if(cut[i])d[i]=0;else if(i)d[i]=Math.min(d[i],d[i-1]+(S[i].s-S[i-1].s))}for(let i=n-2;i>=0;i--)d[i]=Math.min(d[i],d[i+1]+(S[i+1].s-S[i].s));
       const H=S.map((p,i)=>FPH*Math.min(clamp(d[i]/1.2,0,1),clamp(p.s/1.5,0,1),clamp((S[n-1].s-p.s)/1.5,0,1)));
       const base=KERB.s.length;
       for(let i=0;i<n;i++){const p=S[i],o={x:p.x,z:p.z,tx:p.tx,tz:p.tz,side,w0:w/2,w1:w/2+FP,h:H[i],hp:H[Math.max(0,i-1)],hn:H[Math.min(n-1,i+1)],la:i?(p.s-S[i-1].s)/2:0,lb:i<n-1?(S[i+1].s-p.s)/2:0};
-        KERB.s.push(o);for(const l of[w/2,w/2+FP/2,w/2+FP]){const k=kKey(p.x+p.tz*side*l,p.z-p.tx*side*l);let L=KERB.grid.get(k);if(!L)KERB.grid.set(k,L=[]);if(L[L.length-1]!==base+i)L.push(base+i)}}
+        if(drop[i]){o.h=o.hp=o.hn=0;o.drop=1}KERB.s.push(o);for(const l of[w/2,w/2+FP/2,w/2+FP]){const k=kKey(p.x+p.tz*side*l,p.z-p.tx*side*l);let L=KERB.grid.get(k);if(!L)KERB.grid.set(k,L=[]);if(L[L.length-1]!==base+i)L.push(base+i)}}
       // geometry: the paved top (at least a whisker above the road where let down), the kerb face to the road, the step down to the lawn
-      for(let i=0;i<n-1;i++){const P0=S[i],P1=S[i+1],h0=Math.max(.035,H[i]),h1=Math.max(.035,H[i+1]);
+      for(let i=0;i<n-1;i++){if(drop[i]||drop[i+1])continue;const P0=S[i],P1=S[i+1],h0=Math.max(.035,H[i]),h1=Math.max(.035,H[i+1]);
         const at=(p,l)=>[p.x+p.tz*side*l,p.z-p.tx*side*l],a0=at(P0,w/2),a1=at(P1,w/2),b0=at(P0,w/2+FP),b1=at(P1,w/2+FP);
         const quad=(A,B,C,D,nx,ny,nz,arrP,arrN,uv)=>{// wound so the front face looks along the given normal
           const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2],cx=uy*vz-uz*vy,cy=uz*vx-ux*vz,cz=ux*vy-uy*vx,ok=cx*nx+cy*ny+cz*nz>=0;
@@ -2457,7 +2475,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

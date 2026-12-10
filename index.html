@@ -865,7 +865,47 @@ const CARG={
   glass:mergeBoxes([[1.62,.56,.02,0,1.36,.79],[1.62,.56,.02,0,1.36,-1.29],[.02,.56,1.96,.85,1.36,-.25],[.02,.56,.78,-.85,1.36,-.85]]),
   lo:mergeBoxes([[1.9,.7,4.2,0,.72,0],[1.7,.62,2.1,0,1.38,-.25]])};
 const GLASSM=new THREE.MeshLambertMaterial({color:0x6f8fa3,transparent:true,opacity:.32,depthWrite:false}),SEATM=M(0x5b4a3c),DASHM=M(0x26262a),LOGLASS=M(0x22313f);
-function makeCar(x,z,h,color,sec){const g=new THREE.Group();const add=(m,x,y,z,mat,sh=true,p=g)=>{const mm=new THREE.Mesh(m,mat);mm.position.set(x,y,z);mm.castShadow=sh;p.add(mm);return mm};
+// ---- more kinds of car: a tall-boy hatchback, a compact sedan and the auto-rickshaw. Each is a box list (lo = far model only, hi = near model only);
+// parts are merged per material once and shared; 'C' takes the car's own colour. The near model has see-through glass so the driver shows.
+const seatOf=c=>c.seat||SEAT;
+const CMOD=(()=>{const P=(both,lo,hi)=>({both,lo,hi}),S2=(f)=>[-1,1].map(f);
+  const hatch=P([['C',1.62,.6,3.5,0,.65,0],['C',1.56,.1,.75,0,.98,1.32],['C',1.5,.2,.3,0,1.05,.75],['C',1.52,.06,2.55,0,1.75,-.45],
+      ...[.78,-.35,-1.69].flatMap(z=>S2(s=>['C',.06,.78,.09,s*.77,1.34,z])),['K',1.66,.22,.12,0,.45,1.75],['K',1.66,.22,.12,0,.45,-1.75],['K',.5,.1,.04,0,.72,1.76],
+      ...S2(s=>['H',.32,.16,.05,s*.55,.86,1.75]),...S2(s=>['T',.32,.14,.05,s*.55,.86,-1.75])],
+    [['C',1.52,.78,2.55,0,1.34,-.45],['G',1.54,.56,2.35,0,1.38,-.42],['G',1.42,.62,.06,0,1.3,.82],['G',1.4,.5,.06,0,1.38,-1.73]],
+    [...S2(s=>['G',.02,.62,2.4,s*.76,1.36,-.45]),['G',1.42,.72,.02,0,1.32,.8],['G',1.42,.72,.02,0,1.32,-1.7]]);
+  const sedan=P([['C',1.72,.56,4.0,0,.62,0],['C',1.66,.1,1.1,0,.95,1.4],['C',1.66,.14,.8,0,.97,-1.6],['C',1.56,.06,1.9,0,1.5,-.15],
+      ...[.82,-.15,-1.12].flatMap(z=>S2(s=>['C',.06,.56,.08,s*.8,1.2,z])),['K',1.76,.2,.12,0,.42,2.0],['K',1.76,.2,.12,0,.42,-2.0],['R',.7,.12,.04,0,.68,2.01],
+      ...S2(s=>['H',.32,.16,.05,s*.6,.8,2.0]),...S2(s=>['T',.32,.14,.05,s*.6,.8,-2.0])],
+    [['C',1.56,.56,2.0,0,1.2,-.15],['G',1.58,.42,1.8,0,1.22,-.15],['G',1.46,.44,.06,0,1.18,.86],['G',1.46,.4,.06,0,1.19,-1.16]],
+    [...S2(s=>['G',.02,.5,1.95,s*.79,1.2,-.15]),['G',1.5,.5,.02,0,1.18,.84],['G',1.5,.48,.02,0,1.18,-1.13]]);
+  const auto=P([['N',1.3,.38,2.4,0,.5,-.1],['N',.7,.7,.5,0,.85,1.0],['Y',.9,.05,.4,0,1.2,1.0],['Y',1.36,.06,2.3,0,1.92,-.25],['Y',1.36,.5,.06,0,1.68,-1.38],
+      ...S2(s=>['K',.05,.04,2.2,s*.67,1.88,-.25]),...S2(s=>['K',.05,1.2,.05,s*.62,1.3,.82]),...S2(s=>['K',.05,1.2,.05,s*.62,1.3,-1.36]),['K',.9,.06,.06,0,1.3,.62],
+      ['S',1.16,.18,.6,0,.82,-.85],['S',1.16,.5,.1,0,1.12,-1.18],['S',.42,.1,.5,0,.78,.25],['H',.2,.14,.05,0,1.0,1.26],...S2(s=>['T',.12,.12,.05,s*.55,.6,-1.36]),
+      ...S2(s=>['K',.04,.62,.78,s*.66,1.55,-.98]),...S2(s=>['N',.04,.42,2.3,s*.66,.92,-.25]),['K',1.3,.04,.06,0,1.86,.84]],
+    [['G',1.2,.62,.04,0,1.55,.86]],[['G',1.2,.62,.02,0,1.55,.86]]);
+  return{hatch:{parts:hatch,hl:1.78,hw:.83,sw:[[.72,1.12],[-.72,1.12],[.72,-1.12],[-.72,-1.12]],wr:.29,wt:.26,acc:17,top:33,vmax:12,dash:[1.44,.2,.3,0,.98,.6],door:{x:-.83,z:.77,L:1.05,y:.68,h:.56,top:1.7}},
+    sedan:{parts:sedan,hl:2.02,hw:.88,sw:[[.78,1.3],[-.78,1.3],[.78,-1.3],[-.78,-1.3]],wr:.3,wt:.28,acc:19,top:38,vmax:99,dash:[1.5,.2,.3,0,.98,.62],door:{x:-.88,z:.8,L:1.1,y:.66,h:.52,top:1.47}},
+    auto:{parts:auto,hl:1.32,hw:.68,sw:[[.22,1.15],[-.22,1.15],[.6,-.85],[-.6,-.85]],wr:.25,wt:.2,acc:8,top:12.5,vmax:10.5,three:true,seat:{x:0,y:.29,z:.23,s:.72}}}})();
+const CMG={},CMAT={K:M(0x2a2a2a),H:new THREE.MeshLambertMaterial({color:0xfff6c0,emissive:0x777755}),T:M(0xaa1111),R:M(0xb9bec4),Y:M(0xf2c230),N:M(0x2e8b3e),S:M(0x3a2e28)};
+function cmGeo(model,part){const k=model+'|'+part;if(CMG[k])return CMG[k];const P=CMOD[model].parts,L=part==='lo'?P.both.concat(P.lo):P.both.concat(P.hi),by={};
+  for(const[m,...b]of L)(by[m]=by[m]||[]).push(b);const o={};for(const m in by)o[m]=mergeBoxes(by[m]);return CMG[k]=o}
+const pickModel=()=>{const r=rnd();return r<.25?null:r<.55?'hatch':r<.8?'sedan':'auto'};
+const HATCHC=[0xd23b2e,0xeeeeee,0x9aa3ad,0x2e6fd2,0x7a1f2b,0x3a3a3a],SEDANC=[0xeeeeee,0x9aa3ad,0x2b2f36,0x1f3f73,0x8c1d1d,0xc9b28e];
+function makeModelCar(x,z,h,model){const D=CMOD[model],g=new THREE.Group(),col=model==='auto'?0:(model==='hatch'?HATCHC:SEDANC)[rnd()*6|0],BM=M(col);
+  const mat=(k,hi)=>k==='C'?BM:k==='G'?(hi?GLASSM:LOGLASS):CMAT[k];
+  const build=(part,parent,hi)=>{const G=cmGeo(model,part);for(const k in G){const m=new THREE.Mesh(G[k],mat(k,hi));m.castShadow=k!=='G';if(k==='G'&&hi)m.renderOrder=2;parent.add(m)}};
+  const lo=new THREE.Group(),hi=new THREE.Group();g.add(lo,hi);hi.visible=false;build('lo',lo,false);build('hi',hi,true);
+  if(model!=='auto'){const sm=new THREE.Mesh(CARG.seats,SEATM);hi.add(sm);const dk=new THREE.Mesh(geo(D.dash[0],D.dash[1],D.dash[2]),DASHM);dk.position.set(D.dash[3],D.dash[4],D.dash[5]);hi.add(dk);
+    const sw=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.04,10),DASHM);sw.position.set(-.42,1.08,.34);sw.rotation.x=Math.PI/2-.35;hi.add(sw)}
+  let door=null;if(D.door){const d=D.door;door=new THREE.Group();door.position.set(d.x,0,d.z);hi.add(door);const p=new THREE.Mesh(geo(.05,d.h,d.L),BM);p.position.set(-.01,d.y,-d.L/2);door.add(p);
+    const fr=new THREE.Mesh(geo(.04,.05,d.L),BM);fr.position.set(0,d.top-.03,-d.L/2);door.add(fr);const hd=new THREE.Mesh(geo(.04,.05,.2),M(0x222222));hd.position.set(-.05,d.y+.12,-d.L+.2);door.add(hd)}
+  const wheels=[],W=D.sw,WM=M(0x161616);if(D.three){const f=new THREE.Mesh(geo(D.wt,D.wr*2,D.wr*2),WM);f.position.set(0,D.wr,W[0][1]);f.userData.y0=D.wr;g.add(f);wheels.push(f,f);
+      for(const w of W.slice(2)){const m=new THREE.Mesh(geo(D.wt,D.wr*2,D.wr*2),WM);m.position.set(w[0],D.wr,w[1]);m.userData.y0=D.wr;m.castShadow=true;g.add(m);wheels.push(m)}}
+    else for(const w of W){const m=new THREE.Mesh(geo(D.wt,D.wr*2,D.wr*2),WM);m.position.set(w[0],D.wr,w[1]);m.userData.y0=D.wr;m.castShadow=true;g.add(m);wheels.push(m)}
+  scene.add(g);const c={g,x,z,h,y:0,vy:0,speed:0,type:'civ',model,ai:null,driver:false,stuck:0,rev:0,wait:0,bar:null,door,hi,lo,wheels,hl:D.hl,hw:D.hw,sw:D.sw,acc:D.acc,top:D.top,vmax:D.vmax<99?D.vmax:undefined,seat:D.seat};
+  g.position.set(x,0,z);g.rotation.y=h;cars.push(c);return c}
+function makeCar(x,z,h,color,sec,model){if(model)return makeModelCar(x,z,h,model);const g=new THREE.Group();const add=(m,x,y,z,mat,sh=true,p=g)=>{const mm=new THREE.Mesh(m,mat);mm.position.set(x,y,z);mm.castShadow=sh;p.add(mm);return mm};
   const bc=sec?0xf4f4f4:color,BM=M(bc);
   // far model
   const lo=new THREE.Group();g.add(lo);add(geo(1.9,.7,4.2),0,.72,0,BM,true,lo);add(geo(1.7,.62,2.1),0,1.38,-.25,[LOGLASS,LOGLASS,BM,LOGLASS,LOGLASS,LOGLASS],true,lo);
@@ -883,7 +923,7 @@ function makeCar(x,z,h,color,sec){const g=new THREE.Group();const add=(m,x,y,z,m
 const SEAT={x:-.42,y:.18,z:-.12,s:.72};
 function seatPose(ch,hands=true){resetPose(ch);ch.ll.rotation.x=ch.rl.rotation.x=-1.45;ch.la.rotation.x=ch.ra.rotation.x=hands?-1.15:-.3}
 function carDetail(){const cx=camera.position.x,cz=camera.position.z;for(const c of cars){if(c.kind||!c.hi)continue;const near=Math.abs(c.x-cx)<70&&Math.abs(c.z-cz)<70;if(c.hi.visible!==near){c.hi.visible=near;c.lo.visible=!near}
-    const showDrv=near&&c.driver&&c!==P.car&&!(P.veh&&P.veh.c===c&&P.veh.pulled);if(showDrv&&!c.drv){c.drvLook=c.drvLook||randLook(c.type==='sec'?'guard':'student');c.drv=makeChar(c.drvLook);scene.remove(c.drv.g);c.hi.add(c.drv.g);c.drv.g.position.set(SEAT.x,SEAT.y,SEAT.z);c.drv.g.scale.setScalar(SEAT.s);seatPose(c.drv);if(c.drv.lathi)c.drv.lathi.visible=false}
+    const showDrv=near&&c.driver&&c!==P.car&&!(P.veh&&P.veh.c===c&&P.veh.pulled);if(showDrv&&!c.drv){c.drvLook=c.drvLook||randLook(c.type==='sec'?'guard':'student');c.drv=makeChar(c.drvLook);scene.remove(c.drv.g);c.hi.add(c.drv.g);{const S=seatOf(c);c.drv.g.position.set(S.x,S.y,S.z);c.drv.g.scale.setScalar(S.s)}seatPose(c.drv);if(c.drv.lathi)c.drv.lathi.visible=false}
     if(c.drv)c.drv.g.visible=showDrv}}
 function setRoute(c,ei,d){const e=RE[ei];c.ai={pts:lanePts(e,d,laneOff(e)+(c.kind?(e.k===5?1.8:1.1):0)),i:0,node:d>0?e.b:e.a,from:ei}}
 function nextRoute(c){const nd=NODES[c.ai.node];let opts=nd.adj.filter(o=>o.e!==c.ai.from);if(!opts.length)opts=nd.adj;const o=opts[rnd()*opts.length|0];setRoute(c,o.e,o.d)}
@@ -918,6 +958,8 @@ function drive(c,dt,now,q){let ai=c.ai;
   const ob=obstacleGap(c,q);if(ob.gap<1e8){const v=Math.max(0,(ob.gap-2.5)/.9);tgt=Math.min(tgt,v)}
   if(!c.kind&&ob.who&&ob.who.kind&&ob.gap<14&&!ai.sh&&(VMAX[RE[ai.from].k]||11)>(ob.who.vmax||0)+2){ai.sh=2.4;ai.shT=3.5}
   const blocked=tgt<.3;
+  // autos honk: when held up, and now and then just because
+  if(c.model==='auto'&&(c.honkT||0)<now&&Math.abs(c.x-q.x)<45&&Math.abs(c.z-q.z)<45&&(blocked||tgt<6&&rnd()<.01)){audHorn('scooter',c.x,c.z);c.honkT=now+2500+rnd()*4000}
   if(blocked){c.wait+=dt;if(ob.stat&&ob.gap<12&&c.wait>4&&!sh){ai.sh=3.4;ai.shT=5}
     if(c.wait>1.8&&ob.gap<8&&(c.honkT||0)<now){const byYou=P.mode==='foot'&&Math.hypot(P.x-c.x,P.z-c.z)<10,byCar=ob.who&&c.wait>6;if(byYou||byCar){audHorn(audKind(c),c.x,c.z);c.honkT=now+(byYou?3500:9000)}}
     if(c.wait>18&&Math.hypot(c.x-q.x,c.z-q.z)>110){respawnCar(c,q);return}}else c.wait=Math.max(0,c.wait-dt*.5);
@@ -926,7 +968,7 @@ function drive(c,dt,now,q){let ai=c.ai;
   const acc=tgt>c.speed?5:24;c.speed+=clamp(tgt-c.speed,-acc*dt,acc*dt);c.x+=Math.sin(c.h)*c.speed*dt;c.z+=Math.cos(c.h)*c.speed*dt;slide(c,dt);if(c.kvx||c.spin)collide(c,c.cr||1.9);c.g.position.set(c.x,c.hy||0,c.z);c.g.rotation.order='YXZ';c.g.rotation.y=c.h;if(c.kind)bikeAnim(c,dt);c.g.rotation.z=(c.roll||0)+(c.lean||0)}
 for(let k=0,tries=0;k<30&&tries<400;tries++){const ei=longE[rnd()*longE.length|0],e=RE[ei],d=rnd()<.5?1:-1;const pts=lanePts(e,d,laneOff(e)),j=Math.max(1,rnd()*(pts.length-1)|0),a=pts[j-1],b=pts[j];
   if(cars.some(o=>Math.hypot(o.x-(a[0]+b[0])/2,o.z-(a[1]+b[1])/2)<16)||NODES.some(nd=>Math.hypot(nd.x-(a[0]+b[0])/2,nd.z-(a[1]+b[1])/2)<nd.w/2+10))continue;k++;
-  const c=makeCar((a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[0]-a[0],b[1]-a[1]),CARC[k%CARC.length]);setRoute(c,ei,d);c.ai.i=j;c.driver=true}
+  const c=makeCar((a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[0]-a[0],b[1]-a[1]),CARC[k%CARC.length],false,pickModel());setRoute(c,ei,d);c.ai.i=j;c.driver=true}
 
 // ---------- player and pedestrians
 const P={x:0,z:0,y:0,vy:0,h:0,ko:0,gu:0,hp:100,cash:500,wanted:0,mode:'foot',car:null,ph:0,punch:0,hurt:0,cool:0,bust:0};
@@ -1028,7 +1070,7 @@ function manStep(c,dt){const m=c.man;if(!m)return'done';if(m.lx!==undefined&&Mat
   if(m.s>=S.L-.01){m.k++;m.s=0;m.v=0;if(m.k>=m.segs.length){c.h=S.h1;c.g.rotation.y=c.h;c.speed=0;c.man=null;return'done'}m.pause=.6}
   return'run'}
 // parked cars in lay-bys beside the start and around campus
-{let n=0;const fill=(L,pr)=>{for(const b of L){if(n>=14||rnd()>pr)continue;placeAt(makeCar(b.x,b.z,b.h,CARC[(n*5+2)%CARC.length]),b);n++}};
+{let n=0;const fill=(L,pr)=>{for(const b of L){if(n>=14||rnd()>pr)continue;{const m=pickModel();placeAt(makeCar(b.x,b.z,b.h,CARC[(n*5+2)%CARC.length],false,m==='auto'?'hatch':m),b)}n++}};
   fill(laybyNear(START.x,START.z,2,'decor',45),1);
   for(let k=0;k<40&&n<14;k++){const e=RE[longE[rnd()*longE.length|0]],i=rnd()*(e.length-1)|0,t=R(.2,.8),x=e[i][0]+(e[i+1][0]-e[i][0])*t,z=e[i][1]+(e[i+1][1]-e[i][1])*t;fill(laybyNear(x,z,2+(rnd()*2|0),'decor',30),.75)}}
 // the CPDM parking strip: its bays join the rest (some already taken)
@@ -1096,16 +1138,18 @@ const ENGP={// per vehicle: pitch range (Hz, kept where small speakers play clea
   amb:{f0:62,f1:130,h:2,bmix:.45,lp0:280,lp1:480,g:.09,am:.3,noise:.02,gears:[0,7,14,22,32,60]},
   scooter:{f0:95,f1:175,h:2,bmix:.35,lp0:330,lp1:520,g:.07,am:.15,noise:.01,gears:[0,30]},
   motorbike:{f0:75,f1:150,h:1.5,bmix:.4,lp0:300,lp1:500,g:.1,am:.4,noise:.02,gears:[0,7,13,19,30,60]},
+  auto:{f0:70,f1:140,h:1.5,bmix:.45,lp0:280,lp1:460,g:.1,am:.5,noise:.025,gears:[0,5,9,14,60]},
   cycle:{f0:0,f1:0,g:0,noise:0}};
 const ENGM={
   car:{idle:800,red:6200,cyl:4,bias:[1,.82,.94,.76],pipe:2.2,muff:.35,r1:-.55,r2:.5,exl:.1,vl:.1,vf:3,jit:.12,turb:.3,lpHz:1700,gEx:1,gVib:.25,gIn:.04,drive:.9,vol:.6},
   amb:{idle:700,red:4000,cyl:4,bias:[1,.78,.9,.72],pipe:2.6,muff:.5,r1:-.5,r2:.55,exl:.12,vl:.1,vf:4,jit:.15,turb:.45,lpHz:1200,gEx:1,gVib:.5,gIn:.04,drive:.9,vol:.6},
   scooter:{idle:1600,red:8000,cyl:1,pipe:.9,muff:.25,r1:-.6,r2:.55,exl:.3,vl:.12,vf:3,jit:.08,turb:.3,lpHz:2000,gEx:1,gVib:.2,gIn:.2,drive:.8,vol:.45},
+  auto:{idle:750,red:4200,cyl:1,pipe:1.2,muff:.25,r1:-.5,r2:.5,exl:.25,vl:.12,vf:3,jit:.18,turb:.15,lpHz:1100,gEx:1,gVib:.45,gIn:.15,drive:.9,vol:.6},
   motorbike:{idle:900,red:5500,cyl:1,pipe:1.4,muff:.3,r1:-.5,r2:.5,exl:.2,vl:.1,vf:3,jit:.12,turb:.2,lpHz:1400,gEx:1,gVib:.3,gIn:.15,drive:.9,vol:.6}};
 const ENG_WK="// Physically-informed engine: per-cylinder exhaust pressure pulses (4-stroke timing) + turbulent noise,\n// through an exhaust-pipe waveguide and a muffler resonator, plus block vibration and intake. Output DC-blocked and soft-limited.\nclass EngProc extends AudioWorkletProcessor{\n  static get parameterDescriptors(){return[{name:'rpm',defaultValue:800,minValue:0,maxValue:15000,automationRate:'k-rate'},{name:'thr',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}]}\n  constructor(){super();this.on=false;this.ph=Math.random();this.r=800;this.t=0;this.lp=0;this.dcx=0;this.dcy=0;this.cfg({cyl:4,pipe:2.2,muff:.35,r1:-.55,r2:.5,exl:.22,vl:.12,vf:3,jit:.06,turb:.25,lpHz:1800,gEx:1,gVib:.25,gIn:.15,drive:.8,vol:.55});\n    this.port.onmessage=e=>{const d=e.data;if(d.cfg)this.cfg(d.cfg);if('on' in d)this.on=d.on}}\n  cfg(c){this.c=c;const sr=sampleRate;this.L1=Math.max(8,Math.round(c.pipe/343*sr));this.L2=Math.max(4,Math.round(c.muff/343*sr));this.d1=new Float32Array(this.L1);this.d2=new Float32Array(this.L2);this.i1=0;this.i2=0;this.f1=0;this.f2=0;\n    this.bias=Float32Array.from({length:c.cyl},(_,k)=>(c.bias&&c.bias[k])||1);this.amp=new Float32Array(c.cyl).fill(1);this.last=new Float32Array(c.cyl);this.a=1-Math.exp(-2*Math.PI*c.lpHz/sr)}\n  process(_,out,par){const o=out[0][0];if(!this.on){o.fill(0);return true}\n    const c=this.c,n=c.cyl,sr=sampleRate,rpmT=par.rpm[0],thr=par.thr[0],load=.35+.65*thr,jit=c.jit*(1.3-thr);\n    for(let i=0;i<o.length;i++){this.r+=(rpmT-this.r)*.0008;const inc=this.r/60/sr/2;this.ph+=inc;if(this.ph>=1)this.ph-=1;\n      let ex=0,vib=0,ink=0;\n      for(let k=0;k<n;k++){let cp=this.ph+k/n;if(cp>=1)cp-=1;\n        if(cp<this.last[k])this.amp[k]=this.bias[k]*(1+(Math.random()-.5)*2*jit);this.last[k]=cp;const A=this.amp[k];\n        if(cp>=.5&&cp<.5+c.exl){const s=Math.sin(Math.PI*(cp-.5)/c.exl);ex+=s*s*A}\n        if(cp>=.25&&cp<.25+c.vl){const u=(cp-.25)/c.vl;vib+=Math.exp(-5*u)*Math.sin(2*Math.PI*u*c.vf)*A}\n        if(cp<.25)ink-=Math.sin(Math.PI*cp/.25)*A}\n      ex*=load;const x=ex+(Math.random()*2-1)*ex*c.turb*(.5+thr);\n      // exhaust pipe: open-end reflection with a little loss/lowpass in the loop\n      const b1=this.d1[this.i1];this.f1+=(b1-this.f1)*.45;const y1=x+c.r1*this.f1;this.d1[this.i1]=y1;if(++this.i1>=this.L1)this.i1=0;\n      // muffler chamber\n      const b2=this.d2[this.i2];this.f2+=(b2-this.f2)*.35;const y2=y1+c.r2*this.f2;this.d2[this.i2]=y2*.6;if(++this.i2>=this.L2)this.i2=0;\n      let s=c.gEx*y2+c.gVib*vib*load+c.gIn*ink*.3;\n      this.lp+=(s-this.lp)*this.a;const dc=this.lp-this.dcx+.995*this.dcy;this.dcx=this.lp;this.dcy=dc;const h2=dc-(this.hx||0)+.9975*(this.hy||0);this.hx=dc;this.hy=h2;\n      o[i]=Math.tanh(h2*c.drive)*c.vol}\n    return true}}\nregisterProcessor('eng-proc',EngProc);\n";
 function audWorklet(){const A=actx;if(!A.audioWorklet||AUD.wkTry)return;AUD.wkTry=true;let url;try{url=URL.createObjectURL(new Blob([ENG_WK],{type:'application/javascript'}))}catch(e){return}
   A.audioWorklet.addModule(url).then(()=>{for(const v of AUD.voices){try{v.wk=new AudioWorkletNode(A,'eng-proc',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});v.bass=A.createBiquadFilter();v.bass.type='lowshelf';v.bass.frequency.value=160;v.bass.gain.value=7;v.wk.connect(v.bass);v.bass.connect(v.out);v.am.disconnect();for(const s of[v.a,v.b,v.lfo,v.n])try{s.stop()}catch(e){}v.wkOn=false;v.wkKind=null}catch(e){v.wk=null}}AUD.wk=AUD.voices.every(v=>v.wk)}).catch(()=>{})}
-function audKind(c){return c.kind||(c.type==='amb'?'amb':'car')}
+function audKind(c){return c.kind||(c.type==='amb'?'amb':c.model==='auto'?'auto':'car')}
 function audInit(){if(AUD.ready||!actx)return;const A=actx;AUD.ready=true;
   AUD.master=A.createGain();const comp=A.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;AUD.master.connect(comp);comp.connect(A.destination);
   AUD.eng=A.createGain();AUD.sfx=A.createGain();AUD.mus=A.createGain();for(const b of[AUD.eng,AUD.sfx,AUD.mus])b.connect(AUD.master);
@@ -1229,7 +1273,7 @@ function toggleCar(){if(P.arrest||P.ko!==0||P.gu>0||P.veh)return;if(P.mode==='fo
     const e1=(lz>=0?1:-1)*(hl+.9);const W=tryEnd(e1)||tryEnd(-e1);if(W)path.push(...W)}path.push(D);
   let plen=0;for(let k=1;k<path.length;k++)plen+=Math.hypot(path[k][0]-path[k-1][0],path[k][1]-path[k-1][1]);
   const walk=Math.min(3,Math.max(.15,plen/4.5));
-  P.veh={k:c.kind?'mount':'in',c,t:0,side,walk,path,plen,dur:walk+(c.kind?.55:.9),from:[P.x,P.z],D,S:c.kind?[c.x,c.z]:L2W(c,SEAT.x*(side<0?1:-1),SEAT.z),pulled:false}}
+  P.veh={k:c.kind?'mount':'in',c,t:0,side,walk,path,plen,dur:walk+(c.kind?.55:.9),from:[P.x,P.z],D,S:c.kind?[c.x,c.z]:L2W(c,seatOf(c).x*(side<0?1:-1),seatOf(c).z),pulled:false}}
 function vehStep(dt){const V=P.veh,c=V.c,ch=P.ch,e=t=>t*t*(3-2*t);V.t+=dt;const T=V.t;resetPose(ch);ch.g.rotation.x=0;ch.g.rotation.z=0;
   const door=c.door,face=Math.atan2(Math.cos(c.h)*(-V.side||1),-Math.sin(c.h)*(-V.side||1)),useDoor=door&&V.side===-1;
   if(V.k==='in'||V.k==='mount'){
@@ -1239,14 +1283,14 @@ function vehStep(dt){const V=P.veh,c=V.c,ch=P.ch,e=t=>t*t*(3-2*t);V.t+=dt;const 
       if(V.k==='in'){P.h+=angDiff(face,P.h)*Math.min(1,14*dt);
         if(u<.25){if(useDoor)door.rotation.y=1.15*e(u/.25);ch.ra.rotation.x=-1.2}
         else if(u<.62){const k=e((u-.25)/.37);P.x=V.D[0]+(V.S[0]-V.D[0])*k;P.z=V.D[1]+(V.S[1]-V.D[1])*k;P.h+=angDiff(c.h,P.h)*Math.min(1,k*1.5);
-          ch.ll.rotation.x=ch.rl.rotation.x=-1.45*k;ch.la.rotation.x=ch.ra.rotation.x=-1.15*k;P.y=(c.y||0)+SEAT.y*k;ch.g.scale.setScalar(1-(1-SEAT.s)*k)}
-        else{P.x=V.S[0];P.z=V.S[1];P.h=c.h;P.y=(c.y||0)+SEAT.y;seatPose(ch);ch.g.scale.setScalar(SEAT.s);if(useDoor)door.rotation.y=1.15*(1-e(Math.min(1,(u-.62)/.25)))}}
+          ch.ll.rotation.x=ch.rl.rotation.x=-1.45*k;ch.la.rotation.x=ch.ra.rotation.x=-1.15*k;P.y=(c.y||0)+seatOf(c).y*k;ch.g.scale.setScalar(1-(1-seatOf(c).s)*k)}
+        else{P.x=V.S[0];P.z=V.S[1];P.h=c.h;P.y=(c.y||0)+seatOf(c).y;seatPose(ch);ch.g.scale.setScalar(seatOf(c).s);if(useDoor)door.rotation.y=1.15*(1-e(Math.min(1,(u-.62)/.25)))}}
       else{// bike: face the seat, swing the right leg over, sit
         const k=e(Math.min(1,u/.55));P.h+=angDiff(c.h,P.h)*Math.min(1,10*dt);P.x=V.D[0]+(c.x-V.D[0])*k;P.z=V.D[1]+(c.z-V.D[1])*k;ch.rl.rotation.x=-1.7*Math.sin(k*Math.PI);ch.rl.rotation.z=.5*Math.sin(k*Math.PI);ch.la.rotation.x=ch.ra.rotation.x=-1.1*k;P.y=(c.y||0)+.15*k}}
     if(T>=V.dur){P.veh=null;if(useDoor)door.rotation.y=0;c.ai=null;P.mode='car';P.car=c;P.y=c.y||0;ch.g.position.y=0;if(c.kind){ch.g.visible=false;ch.g.scale.setScalar(1);seatRider(c,PLOOK)}audIgnition(audKind(c));return}}
   else if(V.k==='out'){// car: door opens, you swing out and stand, step clear, door closes
-    if(T<.25){ch.g.visible=true;P.x=V.from[0];P.z=V.from[1];P.h=c.h;P.y=(c.y||0)+SEAT.y;seatPose(ch);ch.g.scale.setScalar(SEAT.s);door&&(door.rotation.y=1.15*e(T/.25))}
-    else if(T<.6){const k=e((T-.25)/.35);ch.g.visible=true;P.x=V.from[0]+(V.to[0]-V.from[0])*k;P.z=V.from[1]+(V.to[1]-V.from[1])*k;P.h=c.h+angDiff(face+Math.PI,c.h)*k;P.y=(c.y||0)+SEAT.y*(1-k);ch.ll.rotation.x=ch.rl.rotation.x=-1.45*(1-k);ch.la.rotation.x=ch.ra.rotation.x=-1.15*(1-k);ch.g.scale.setScalar(SEAT.s+(1-SEAT.s)*k)}
+    if(T<.25){ch.g.visible=true;P.x=V.from[0];P.z=V.from[1];P.h=c.h;P.y=(c.y||0)+seatOf(c).y;seatPose(ch);ch.g.scale.setScalar(seatOf(c).s);door&&(door.rotation.y=1.15*e(T/.25))}
+    else if(T<.6){const k=e((T-.25)/.35);ch.g.visible=true;P.x=V.from[0]+(V.to[0]-V.from[0])*k;P.z=V.from[1]+(V.to[1]-V.from[1])*k;P.h=c.h+angDiff(face+Math.PI,c.h)*k;P.y=(c.y||0)+seatOf(c).y*(1-k);ch.ll.rotation.x=ch.rl.rotation.x=-1.45*(1-k);ch.la.rotation.x=ch.ra.rotation.x=-1.15*(1-k);ch.g.scale.setScalar(seatOf(c).s+(1-seatOf(c).s)*k)}
     else{const k=e(Math.min(1,(T-.6)/.25));door&&(door.rotation.y=1.15*(1-k));P.x=V.to[0]-Math.sin(face)*.5*k;P.z=V.to[1]-Math.cos(face)*.5*k;P.h=face+Math.PI;P.ph=(P.ph||0)+dt*6;anim(ch,P.ph,.5*(1-k))}
     if(T>=V.dur){P.veh=null;door&&(door.rotation.y=0);ch.g.scale.setScalar(1);P.y=groundAt(P.x,P.z,c.y||0);P.h=face+Math.PI}}
   else if(V.k==='off'){// bike: weight onto the right foot, swing the left leg back over, step clear
@@ -1893,7 +1937,7 @@ function buildKerbs(){const cuts=[];// rectangles (in their own frame) where the
 // and each wheel can travel a few centimetres on its own; a hard hit on a kerb jolts, thuds and costs a little speed
 const SUSP_W={car:[[.95,1.35],[-.95,1.35],[.95,-1.35],[-.95,-1.35]],bike:[[0,.62],[0,-.62]]};
 function suspAll(dt){const cx=camera.position.x,cz=camera.position.z,q=pos();for(const c of cars){if((Math.abs(c.x-cx)>150||Math.abs(c.z-cz)>150)&&(Math.abs(c.x-q.x)>150||Math.abs(c.z-q.z)>150))continue;
-  const W=c.kind?SUSP_W.bike:SUSP_W.car,co=Math.cos(c.h),si=Math.sin(c.h),base=c.y||0,G=[];let sum=0;
+  const W=c.kind?SUSP_W.bike:(c.sw||SUSP_W.car),co=Math.cos(c.h),si=Math.sin(c.h),base=c.y||0,G=[];let sum=0;
   for(const[lx,lz]of W){const wx=c.x+co*lx+si*lz,wz=c.z-si*lx+co*lz;const g=Math.max(kerbH(wx,wz),rampH(wx,wz),0);G.push(g);sum+=g}
   const S=c.su||(c.su={y:0,vy:0,p:0,vp:0,r:0,vr:0,G:G.slice(),ay:0,ax:0,az:0,ty:null,tx:null,tz:null});const sp=Math.abs(c.speed);
   // targets from the wheel heights, relative to where the body already is
@@ -1924,7 +1968,7 @@ function workBay(p,c){const d=DOORS.get(p.work);if(!d)return null;let best=null,
  for(const[hb,L]of byHome){const d=DOORS.get(hb);if(!d)continue;const slots=[];for(let t=0;t<5&&slots.length<L.length;t++){let got=[];for(let n=Math.min(4,L.length-slots.length);n>=1&&!got.length;n--)got=laybyNear(d.x,d.z,n,'prof',95);if(!got.length)break;slots.push(...got)}
    L.forEach((p,k)=>{if(slots[k]){slots[k].home=true;p.homeBay=slots[k]}})}
  for(const w of new Set(profs.map(p=>p.work))){const d=DOORS.get(w);if(!d)continue;const n=Math.min(4,profs.filter(p=>p.work===w).length+1);let got=[];for(let k=n;k>=1&&!got.length;k--)got=laybyNear(d.x,d.z,k,'prof',85)}
- for(const p of profs){if(!p.homeBay)continue;const c=makeCar(p.homeBay.x,p.homeBay.z,p.homeBay.h,CARC[rnd()*CARC.length|0]);c.owner=p;p.car=c;PCARS.push(c);placeAt(c,p.homeBay);p.carAt='home';
+ for(const p of profs){if(!p.homeBay)continue;const pm=pickModel(),c=makeCar(p.homeBay.x,p.homeBay.z,p.homeBay.h,CARC[rnd()*CARC.length|0],false,pm==='auto'?'sedan':pm);c.owner=p;p.car=c;PCARS.push(c);placeAt(c,p.homeBay);p.carAt='home';
    if(WORKH(DN.t)){const b=workBay(p,c);if(b){p.homeBay.occ=null;placeAt(c,b);p.carAt='work'}}}}
 buildPads();buildKerbs();
 function carBay(c){return BAYS.find(b=>b.occ===c&&Math.hypot(c.x-b.x,c.z-b.z)<8)}
@@ -2352,7 +2396,7 @@ let last=performance.now(),fr=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(started&&!paused)step(dt,now);render(dt,now)}
 function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.off)%24;
   if(K.KeyQ)yaw+=1.8*dt;if(K.KeyE)yaw-=1.8*dt;
-  {const want=P.mode==='car'&&P.car&&!P.car.kind&&!P.veh?P.car:null;if(want){if(P.ch.g.parent!==want.g){want.g.add(P.ch.g)}seatPose(P.ch);P.ch.g.position.set(SEAT.x,SEAT.y,SEAT.z);P.ch.g.rotation.set(0,0,0);P.ch.g.scale.setScalar(SEAT.s);P.ch.g.visible=true}
+  {const want=P.mode==='car'&&P.car&&!P.car.kind&&!P.veh?P.car:null;if(want){if(P.ch.g.parent!==want.g){want.g.add(P.ch.g)}seatPose(P.ch);P.ch.g.position.set(seatOf(want).x,seatOf(want).y,seatOf(want).z);P.ch.g.rotation.set(0,0,0);P.ch.g.scale.setScalar(seatOf(want).s);P.ch.g.visible=true}
     else if(P.ch.g.parent!==scene){scene.add(P.ch.g);P.ch.g.scale.setScalar(1);resetPose(P.ch)}}
   if(P.veh){vehStep(dt)}
   else if(P.mode==='foot'&&(P.ko!==0||P.gu>0)){anim(P.ch,0,0);P.vx=P.vz=0;P.onCar=null;P.ride=null;
@@ -2371,8 +2415,8 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
     if(c.ejectMe){const v=c.ejectMe;c.ejectMe=0;ejectPlayer(c,v)}else{
     const BKc=c.kind?BK[c.kind]:null;
     if(BKc){if(th>0)c.speed+=(c.speed<0?20:BKc.acc)*dt;else if(th<0)c.speed-=(c.speed>0?18:3)*dt;else c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),2*dt);c.speed-=c.speed*.15*dt;if(K.Space)c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),16*dt);c.speed=clamp(c.speed,-2.5,BKc.max);c.h+=st*dt*BKc.steer*clamp(c.speed/3,-1,1)}
-    else{if(th>0)c.speed+=(c.speed<0?40:20)*dt;else if(th<0)c.speed-=(c.speed>0?38:13)*dt;else c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),4*dt);
-    c.speed-=c.speed*.3*dt;if(K.Space)c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),34*dt);c.speed=clamp(c.speed,-10,40);
+    else{if(th>0)c.speed+=(c.speed<0?40:(c.acc||20))*dt;else if(th<0)c.speed-=(c.speed>0?38:13)*dt;else c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),4*dt);
+    c.speed-=c.speed*.3*dt;if(K.Space)c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),34*dt);c.speed=clamp(c.speed,-10,c.top||40);
     c.h+=st*dt*1.9*clamp(c.speed/7,-1,1)}moveCar(c,dt)}if(P.car){const c=P.car;P.x=c.x;P.z=c.z;$('tip').textContent='F  get off   H  horn   M  map';
     if(now-lastMouse>1200&&Math.abs(c.speed)>3)yaw+=angDiff(c.h+Math.PI,yaw)*Math.min(1,2.5*dt)}}
   // traffic following the real road network, driving on the left
@@ -2507,7 +2551,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

@@ -996,7 +996,7 @@ function manStep(c,dt){const m=c.man;if(!m)return'done';if(m.lx!==undefined&&Mat
 if(CPF)CPF.park.forEach((p,k)=>{const s=nearEdge(p.x,p.z),b=bayRoad({x:p.x,z:p.z,h:p.h,type:'perpFwd',group:'cpdm',ei:s.ei,si:s.i,occ:null,res:null}),f=fwdV(p.h);if(f[0]*b.rd.ix+f[1]*b.rd.iz>0)b.type='perpRev';BAYS.push(b);if(k%3!==2)placeAt(makeCar(p.x,p.z,p.h,CARC[(k*3+1)%CARC.length]),b)});
 const peds=[];const AGST=new Set(['idle','go','inside','chat','gawk','sit','tend','post','tocar','drive']);let RSB=2;
 // walkers keep to footpaths and lawns: a straight walk may cross a road, but only briefly and only now and then
-const DODGE=new Set(['walk','idle','go','chat','gawk','sit','tend','watch','post','tocar']);
+const DODGE=new Set(['walk','idle','tobike','go','chat','gawk','sit','tend','watch','post','tocar']);
 // the most open way to run from (tx,tz): directions away from it, scored by clear ground ahead, with roads and sharp changes of mind avoided
 function fleeDir(p,tx,tz){const away=Math.atan2(p.x-tx,p.z-tz);let best=away,bs=-1e9;
   for(let k=-6;k<=6;k++){const a=away+k*.42,fx=Math.sin(a),fz=Math.cos(a);let clr=0;for(let s=1;s<=8;s+=1.4){if(solidAt(p.x+fx*s,p.z+fz*s,.35,.5))break;clr=s}
@@ -1759,9 +1759,14 @@ function makeBike(x,z,h,kind,color,ridden){const K=BK[kind],g=new THREE.Group();
   if(ridden){const look=randLook(rnd()<.8?'student':'prof');if(kind!=='cycle'&&rnd()<.7){look.wear='helmet';look.capC=pick([0x222222,0xd23b2e,0xf2f2f2,0x1e3a8a,0xf2c230])}seatRider(c,look)}return c}
 function seatRider(c,look){if(c.rider){c.g.remove(c.rider.g)}const r=makeChar(look);scene.remove(r.g);c.g.add(r.g);const s=look.h||1;r.g.scale.set(.82*s,.82*s,.82*s);r.g.position.set(0,c.kind==='cycle'?.32:.2,c.kind==='cycle'?-.25:-.3);
   r.ll.rotation.x=r.rl.rotation.x=-1.25;r.la.rotation.x=r.ra.rotation.x=-1.25;c.rider=r;c.riderLook=look}
+// a rider who was knocked off goes back to their own bike once they're up (and you're not standing over it), gets on and rides off
+function bikeBack(p){const c=p.bike;return!!c&&c.ownerPed===p&&!c.rider&&P.car!==c&&!(P.veh&&P.veh.c===c)&&!p.dead&&Math.hypot(c.x-p.x,c.z-p.z)<60}
+function remount(p){const c=p.bike;seatRider(c,p.ch.o);c.ownerPed=null;p.bike=null;c.speed=0;c.lean=0;c.kvx=c.kvz=c.spin=0;
+  const s=nearEdge(c.x,c.z),e=RE[s.ei],d=s.dir[0]*Math.sin(c.h)+s.dir[1]*Math.cos(c.h)>=0?1:-1;setRoute(c,s.ei,d);c.ai.i=clamp(d>0?s.i+1:e.length-1-s.i,1,c.ai.pts.length-1);c.driver=true;
+  p.gone=true;scene.remove(p.ch.g);if(p.bar)p.bar.bg.visible=p.bar.fg.visible=false}
 function unseat(c){if(c.rider){c.g.remove(c.rider.g);c.rider=null}}
 // a rider knocked off their bike becomes a person on the ground
-function ejectRider(c,vx,vz,sp){if(!c.rider)return null;const look=c.riderLook;unseat(c);const p=spawnPed(c.x,c.z,false);scene.remove(p.ch.g);p.ch=makeChar(look);p.fy=0;launchBody(p,vx,vz,2+Math.min(6,sp*.3),-(2.5+sp*.25),false);hurt(p,6+sp*3.2,false);
+function ejectRider(c,vx,vz,sp){if(!c.rider)return null;const look=c.riderLook;unseat(c);const p=spawnPed(c.x,c.z,false);scene.remove(p.ch.g);p.ch=makeChar(look);p.bike=c;c.ownerPed=p;p.fy=0;launchBody(p,vx,vz,2+Math.min(6,sp*.3),-(2.5+sp*.25),false);hurt(p,6+sp*3.2,false);
   c.driver=false;c.ai=null;return p}
 // pedal / lean animation for anyone riding
 function bikeAnim(c,dt){const r=c.rider;if(!r)return;if(c.kind==='cycle'){c.ped=(c.ped||0)+c.speed*dt*2.2;r.ll.rotation.x=-1.25+Math.sin(c.ped)*.45;r.rl.rotation.x=-1.25-Math.sin(c.ped)*.45}
@@ -2108,6 +2113,8 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
       const siren=c.type==='amb'||secs.includes(c),reach=siren?42:Math.min(42,6+sp*1.6);if(al>0&&al<reach&&Math.abs(lt)<(siren?3.6:3.2)){const s=lt>=0?1:-1,dh=Math.atan2(fz*s,-fx*s);
         if(p.st==='flee'){p.fd=dh;p.fdT=.5}else if(p.st==='dodge'){p.dh=dh;p.t=Math.max(p.t,.4)}else if(DODGE.has(p.st)){p.dodge={st:p.st,t:p.t};p.st='dodge';p.t=.85;p.dh=dh;p.dsp=Math.min(4.6,2.4+sp*.15)}}}}
     if(p.role&&AGST.has(p.st)){agentStep(p,dt,dP);continue}
+    if(p.bike&&p.st==='idle'&&!bikeBack(p)){if(p.bike.ownerPed===p)p.bike.ownerPed=null;p.bike=null}
+    if(p.bike&&p.st==='idle'&&p.t<=.8){p.st='tobike';p.t=40}
     let sp=0;if(p.st==='idle'){p.t-=dt;if(p.lk!==undefined){p.h+=angDiff(p.lk,p.h)*Math.min(1,4*dt);if(Math.abs(angDiff(p.lk,p.h))<.05)p.lk=undefined}if(p.t<=0){[p.tx,p.tz]=walkTarget(p.x,p.z);p.st='walk';p.stuck=0;p.lk=undefined}}
     else if(p.st==='walk'){const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz);if(d<1.5){p.st='idle';p.t=R(1,5)}else{sp=p.ws||(p.ws=R(1.15,1.6));p.h+=angDiff(dP<120?steer(p,Math.atan2(dx,dz),dt):Math.atan2(dx,dz),p.h)*Math.min(1,6*dt)}}
     else if(p.st==='fight'){p.t-=dt;const dx=P.x-p.x,dz=P.z-p.z,d=Math.hypot(dx,dz),onFoot=P.mode==='foot';p.h+=angDiff(Math.atan2(dx,dz),p.h)*Math.min(1,8*dt);p.hpShow=Math.max(p.hpShow,1);
@@ -2119,6 +2126,10 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
       p.t-=dt;sp=p.rs||(p.rs=R(4.2,5.4));if(p.t<1.2)sp*=Math.max(.3,p.t/1.2);const hx=p.thx??q.x,hz=p.thz??q.z;
       p.fdT=(p.fdT||0)-dt;if(p.fdT<=0||p.fd===undefined){p.fdT=R(.45,.75);p.fd=fleeDir(p,hx,hz)}
       p.h+=angDiff(dP<120?steer(p,p.fd,dt,2.2):p.fd,p.h)*Math.min(1,8*dt);if(p.t<=0){p.st='idle';p.t=R(1.5,3);p.lk=Math.atan2(hx-p.x,hz-p.z);p.thx=p.thz=p.fd=undefined}}
+    else if(p.st==='tobike'){p.t-=dt;const c=p.bike;if(!bikeBack(p)||p.t<=0){if(c&&c.ownerPed===p)c.ownerPed=null;p.bike=null;p.st='idle';p.t=R(1,3);if(c&&(P.car===c||P.veh&&P.veh.c===c))say(p,pick(['Hey! My '+BK[c.kind].name+'!','Chor! Chor!']))}
+      else{const ox=p.x-c.x,oz=p.z-c.z,lx=ox*Math.cos(c.h)-oz*Math.sin(c.h),lz=ox*Math.sin(c.h)+oz*Math.cos(c.h),hl=(c.hl||1)+.45,[bx,bz]=lx>-.6&&Math.hypot(ox,oz)<4?L2W(c,-1.05,clamp(lz,-hl,hl)):L2W(c,-.75,0),dx=bx-p.x,dz=bz-p.z,d=lx>-.6?Math.max(.7,Math.hypot(dx,dz)):Math.hypot(dx,dz),you=P.mode==='foot'&&Math.hypot(P.x-c.x,P.z-c.z)<4;
+        if(you){p.h+=angDiff(Math.atan2(P.x-p.x,P.z-p.z),p.h)*Math.min(1,4*dt);if((p.glareT=(p.glareT||0)-dt)<=0){p.glareT=6;say(p,pick(['Move away from my '+BK[c.kind].name+'!','That\'s mine, ok?','Don\'t touch it!']))}}
+        else if(d<.6){remount(p);continue}else{sp=Math.min(1.8,.6+d);p.h+=angDiff(d>2.5&&dP<120?steer(p,Math.atan2(dx,dz),dt,Math.min(2.6,d)):Math.atan2(dx,dz),p.h)*Math.min(1,8*dt)}}}
     else if(p.st==='dodge'){// a quick sidestep out of a vehicle's way, then carry on
       p.t-=dt;sp=p.dsp||3;p.h+=angDiff(p.dh,p.h)*Math.min(1,14*dt);if(p.t<=0){const o=p.dodge||{};p.dodge=null;p.st=o.st||'idle';p.t=o.t>0?o.t:R(.5,2);if(p.st==='sit'||p.st==='tend'||p.st==='watch'){p.st='idle';p.t=R(1,3)}}}
     if(sp){const ox=p.x,oz=p.z;p.x+=Math.sin(p.h)*sp*dt;p.z+=Math.cos(p.h)*sp*dt;if(dP<120)collide(p,.42);if(Math.hypot(p.x-ox,p.z-oz)<sp*dt*.3){p.stuck+=dt;if(p.st==='flee'){if(p.stuck>.35){p.fdT=0;p.stuck=0}}else if(p.st!=='dodge'&&p.stuck>1.2){p.st='idle';p.t=.3;p.lk=p.h+R(1,3)}}else p.stuck=0}
@@ -2175,7 +2186,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

@@ -887,13 +887,103 @@ function spot(n){const t=byN(n);if(!t)return{x:0,z:0};if(t.cx===undefined){const
 const START=spot(175);
 function placePlayer(pt){const o={x:pt.x,z:pt.z};collide(o,.5);P.x=o.x;P.z=o.z;P.y=0}
 placePlayer(START);
-// parked cars beside the start and around campus
-{const kerb=(e,i,t,side)=>{const a=e[i],b=e[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,o=RW[e.k]/2+FP+2.2;return{x:a[0]+dx*t+dz/L*o*side,z:a[1]+dz*t-dx/L*o*side,h:Math.atan2(dx,dz)+(rnd()<.5?Math.PI:0)}};
-  const spots=[];{const s=nearEdge(START.x,START.z),e=RE[s.ei];for(const k of[-1,1])spots.push(kerb(e,s.i,clamp(s.t+k*.06,0,1),1))}
-  for(let k=0;k<40&&spots.length<16;k++){const e=RE[longE[rnd()*longE.length|0]];const i=rnd()*(e.length-1)|0;spots.push(kerb(e,i,R(.25,.75),rnd()<.5?1:-1))}
-  let n=0;for(const p of spots){if(n>=14)break;if(solidAt(p.x,p.z,2.5)||isRoad(cellAt(p.x,p.z))||cars.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<6))continue;makeCar(p.x,p.z,p.h,CARC[(n*5+2)%CARC.length]);n++}}
-if(CPF)CPF.park.forEach((p,k)=>{if(k%3!==2)makeCar(p.x,p.z,p.h,CARC[(k*3+1)%CARC.length])});
-const peds=[];const AGST=new Set(['idle','go','inside','chat','gawk','sit','tend','post']);let RSB=2;
+// ===================== parking: marked bays (lay-bys beside the road, bays at right angles to it) and a driven manoeuvre into them =====================
+// a bay: {x,z,h (parked pose), type 'par' (lay-by, drive in forwards) | 'perpRev' (reverse in, nose to the road) | 'perpFwd' (nose in), group, ei,si (its road segment), rd (road link), occ (car in it), res (car on its way)}
+const BAYS=[],PADS={asp:[],line:[],krb:[],yel:[],red:[]},BHL=2.1,BHW=.95;
+const fwdV=h=>[Math.sin(h),Math.cos(h)];
+function bayHit(x,z,r){return BAYS.some(b=>Math.hypot(b.x-x,b.z-z)<r)}
+function nearNode(x,z,pad){return NODES.some(nd=>nd.adj.length>1&&Math.hypot(nd.x-x,nd.z-z)<nd.w/2+pad)}
+function boxClear(cx,cz,ux,uz,len,lat0,lat1,step=1.2){// rectangle along (ux,uz), lateral (uz,-ux) from lat0 to lat1: nothing solid, no other road
+  const nx=uz,nz=-ux;for(let k=-len/2;k<=len/2+.01;k+=step)for(let l=lat0;l<=lat1+.01;l+=Math.max(.5,(lat1-lat0)/3)){const px=cx+ux*k+nx*l,pz=cz+uz*k+nz*l;if(solidAt(px,pz,.2,.5))return false}return true}
+// the road link: centreline point beside the bay, unit vector to the road, the near-lane direction (bay on its left) and lane offset
+function bayRoad(b){const e=RE[b.ei],a=e[b.si],c=e[b.si+1],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,t=clamp((b.x-a[0])*ux+(b.z-a[1])*uz,0,L),cx=a[0]+ux*t,cz=a[1]+uz*t;
+  let ix=cx-b.x,iz=cz-b.z;const il=Math.hypot(ix,iz)||1;ix/=il;iz/=il;let d=[ux,uz];if(-uz*ix+ux*iz<0)d=[-ux,-uz];
+  b.rd={cx,cz,ix,iz,dx:d[0],dz:d[1],lo:laneOff(e),w:RW[e.k]};return b}
+function looseBay(x,z,h,type,group){const s=nearEdge(x,z);const b=bayRoad({x,z,h,type,group,ei:s.ei,si:s.i,occ:null,res:null});BAYS.push(b);return b}
+// a lay-by of n parallel bays beside the road, as near to (x0,z0) as fits
+function laybyNear(x0,z0,n,group,R=70){let best=null;const inside=group==='prof';const Lb=n*7+2;
+  RE.forEach((e,ei)=>{const w=RW[e.k];for(let i=0;i<e.length-1;i++){const a=e[i],c=e[i+1],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<Lb+8)continue;
+    const t0=clamp(((x0-a[0])*dx+(z0-a[1])*dz)/(L*L),0,1);if(Math.hypot(a[0]+dx*t0-x0,a[1]+dz*t0-z0)>R+3)continue;const ux=dx/L,uz=dz/L;
+    for(let s=Lb/2+4;s<=L-Lb/2-4;s+=2)for(const side of[1,-1]){const nx=uz*side,nz=-ux*side,o=w/2+1.35,cx=a[0]+ux*s+nx*o,cz=a[1]+uz*s+nz*o,dd=Math.hypot(cx-x0,cz-z0);if(dd>R||(best&&dd>=best.d))continue;
+      if(nearNode(cx,cz,Lb/2+5)||bayHit(cx,cz,Lb/2+5))continue;if(inside&&!CAMPUS.some(C=>inP(C.p,cx,cz)))continue;if(!boxClear(cx,cz,ux*side,uz*side,Lb,-1.3,1.4))continue;
+      let ok=true;for(let k=-Lb/2;k<=Lb/2&&ok;k+=1.5)for(const l of[.1,1.3])if(isRoad(cellAt(cx+ux*k+nx*l,cz+uz*k+nz*l))){ok=false;break}
+      if(ok)best={d:dd,ei,si:i,cx,cz,ux,uz,nx,nz,w}}}});
+  if(!best)return[];const{ei,si,cx,cz,ux,uz,nx,nz,w}=best,ry=Math.atan2(ux,uz),dir=nx*uz-nz*ux>0?1:-1,h=Math.atan2(ux*dir,uz*dir),out=[];
+  // the near lane runs with the bay on its left; left of (dx,dz) is (dz,-dx)
+  for(let k=0;k<n;k++){const s=(k-(n-1)/2)*7,b=bayRoad({x:cx+ux*s,z:cz+uz*s,h,type:'par',group,ei,si,occ:null,res:null});BAYS.push(b);out.push(b)}
+  const at=(l,s)=>[cx+nx*(l-1.35)+ux*s,cz+nz*(l-1.35)+uz*s];// l measured from the road edge outward
+  {const[x,z]=at(1.3,0);PADS.asp.push([2.9,.02,Lb,x,.1,z,ry])}
+  for(let k=0;k<=n;k++){const[x,z]=at(1.4,(k-n/2)*7);PADS.line.push([2.3,.02,.12,x,.11,z,ry])}
+  {const[x,z]=at(2.85,0);PADS.krb.push([.25,.2,Lb,x,.1,z,ry])}
+  return out}
+// a row of n bays at right angles to the road, nose to the road; score(cx,cz,nx,nz) ranks a place (lower is better) or rules it out (null)
+function perpRow(x0,z0,n,group,R,score,col){let best=null;const sp=3.3,Lr=n*sp;
+  RE.forEach((e,ei)=>{const w=RW[e.k];for(let i=0;i<e.length-1;i++){const a=e[i],c=e[i+1],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<Lr+6)continue;
+    const t0=clamp(((x0-a[0])*dx+(z0-a[1])*dz)/(L*L),0,1);if(Math.hypot(a[0]+dx*t0-x0,a[1]+dz*t0-z0)>R+8)continue;const ux=dx/L,uz=dz/L;
+    for(let s=Lr/2+3;s<=L-Lr/2-3;s+=1.5)for(const side of[1,-1]){const nx=uz*side,nz=-ux*side,o=w/2+.5+BHL,cx=a[0]+ux*s+nx*o,cz=a[1]+uz*s+nz*o;if(Math.hypot(cx-x0,cz-z0)>R)continue;
+      const sc=score?score(cx,cz,nx,nz):Math.hypot(cx-x0,cz-z0);if(sc===null||(best&&sc>=best.sc))continue;
+      if(nearNode(cx,cz,Lr/2+6)||bayHit(cx,cz,Lr/2+5))continue;
+      let ok=true;for(let k=0;k<n&&ok;k++){const bs=(k-(n-1)/2)*sp,bx=cx+ux*bs,bz=cz+uz*bs;for(let l=-BHL-.6;l<=BHL+.01&&ok;l+=.7)for(const q of[-1.25,0,1.25]){const px=bx+nx*l+ux*q,pz=bz+nz*l+uz*q;if(solidAt(px,pz,.2,.5)||(l>-BHL+.3&&isRoad(cellAt(px,pz)))){ok=false;break}}}
+      if(ok)best={sc,ei,si:i,cx,cz,ux,uz,nx,nz,w}}}});
+  if(!best)return[];const{ei,si,cx,cz,ux,uz,nx,nz,w}=best,ry=Math.atan2(ux,uz),h=Math.atan2(-nx,-nz),out=[],LC=col||'line';
+  for(let k=0;k<n;k++){const s=(k-(n-1)/2)*sp,b=bayRoad({x:cx+ux*s,z:cz+uz*s,h,type:'perpRev',group,ei,si,occ:null,res:null});BAYS.push(b);out.push(b)}
+  const at=(l,s)=>[cx+nx*l+ux*s,cz+nz*l+uz*s],dep=2*BHL+1.3;// l: from the bay centre, away from the road
+  {const[x,z]=at(.05,0);PADS.asp.push([dep,.02,Lr+.8,x,.1,z,ry])}
+  for(let k=0;k<=n;k++){const[x,z]=at(.3,(k-n/2)*sp);PADS[LC].push([2*BHL+.2,.02,.12,x,.11,z,ry])}
+  {const[x,z]=at(BHL+.7,0);PADS.krb.push([.25,.2,Lr+.8,x,.1,z,ry])}
+  return out}
+function placeAt(c,b){c.x=b.x;c.z=b.z;c.h=b.h;c.speed=0;c.kvx=c.kvz=c.spin=0;c.g.position.set(c.x,c.y||0,c.z);c.g.rotation.y=c.h;b.occ=c}
+function buildPads(){const mk=(L,col,ro)=>{if(!L.length)return;const pos=[],nor=[],idx=[];let off=0;for(const[w,h,d,x,y,z,ry]of L){const g=new THREE.BoxGeometry(w,h,d);g.rotateY(ry);g.translate(x,y,z);
+    pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);for(const k of g.index.array)idx.push(k+off);off+=g.attributes.position.count;g.dispose()}
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setIndex(idx);G.computeBoundingSphere();const m=new THREE.Mesh(G,ro?new THREE.MeshLambertMaterial({color:col,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-ro*2,polygonOffsetUnits:-ro*2}):new THREE.MeshLambertMaterial({color:col}));m.receiveShadow=true;if(ro)m.renderOrder=ro;scene.add(m)};
+  // flat paint is layered over the footpath and road the same way they are layered over each other
+  mk(PADS.asp,0x505154,4);mk(PADS.line,0xf2f2f2,5);mk(PADS.yel,0xf2c230,5);mk(PADS.red,0xd11f2a,5);mk(PADS.krb,0xc9c6bd,0)}
+// ---- the manoeuvre: smooth curves between poses, driven forwards or in reverse at walking pace; it waits for anyone in the way
+function herm(p0,t0,p1,t1,n=26){const o=[];for(let i=0;i<=n;i++){const t=i/n,t2=t*t,t3=t2*t,a=2*t3-3*t2+1,b=t3-2*t2+t,c=-2*t3+3*t2,d=t3-t2;o.push([a*p0[0]+b*t0[0]+c*p1[0]+d*t1[0],a*p0[1]+b*t0[1]+c*p1[1]+d*t1[1]])}return o}
+function seg(p0,h0,p1,h1,rev,k=1,k1=k){const D=Math.max(2,Math.hypot(p1[0]-p0[0],p1[1]-p0[1])),f0=fwdV(h0),f1=fwdV(h1),s=rev?-1:1,pts=herm(p0,[f0[0]*D*k*s,f0[1]*D*k*s],p1,[f1[0]*D*k1*s,f1[1]*D*k1*s]),cum=[0];
+  for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,L:cum[cum.length-1],rev,h1}}
+function pathPose(S,s){let i=1;while(i<S.cum.length-1&&S.cum[i]<s)i++;const f=clamp((s-S.cum[i-1])/((S.cum[i]-S.cum[i-1])||1),0,1),a=S.pts[i-1],b=S.pts[i];return{x:a[0]+(b[0]-a[0])*f,z:a[1]+(b[1]-a[1])*f,h:Math.atan2(b[0]-a[0],b[1]-a[1])+(S.rev?Math.PI:0)}}
+function lanePt(b,s,ex=0){const r=b.rd;return[r.cx-r.ix*(r.lo+ex)+r.dx*s,r.cz-r.iz*(r.lo+ex)+r.dz*s]}
+function approachOf(b){return lanePt(b,b.type==='par'?-15:-12)}
+function buildEnter(c,b){const r=b.rd,P0=[c.x,c.z],dx=b.x-c.x,dz=b.z-c.z,dd=Math.hypot(dx,dz),f=fwdV(b.h);
+  if(dd<5&&Math.abs(angDiff(b.h,c.h))<1.2){const back=dx*Math.sin(c.h)+dz*Math.cos(c.h)<0;return[seg(P0,c.h,[b.x,b.z],b.h,back,.8)]}// a nudge back into place
+  // parallel: pull up beside the slot ahead, then reverse in with an S-turn, as anyone parks between two cars
+  if(b.type==='par'){const B=lanePt(b,7.4,-.1),dh=Math.atan2(r.dx,r.dz);return[seg(P0,c.h,B,dh,false,.8),seg(B,dh,[b.x+r.dx*.2,b.z+r.dz*.2],b.h,true,.85),seg([b.x+r.dx*.2,b.z+r.dz*.2],b.h,[b.x,b.z],b.h,false,.5)]}
+  if(b.type==='perpFwd'){const M=[b.x-f[0]*2.7,b.z-f[1]*2.7];return[seg(P0,c.h,M,b.h,false,.75),seg(M,b.h,[b.x,b.z],b.h,false,.5)]}
+  // reverse in: drive past the bay with the nose angled away, stop, back round until square to the bay, then straight in
+  const B=lanePt(b,8.2,-r.lo*.9),hB=Math.atan2(r.dx+f[0],r.dz+f[1]),M=[b.x+f[0]*2.8,b.z+f[1]*2.8];
+  return[seg(P0,c.h,B,hB,false,.8),seg(B,hB,M,b.h,true,.7),seg(M,b.h,[b.x,b.z],b.h,true,.5)]}
+function buildExit(c,b){const r=b.rd,dh=Math.atan2(r.dx,r.dz),f=fwdV(b.h);
+  if(b.type==='perpFwd'){const M=[b.x-f[0]*2.9,b.z-f[1]*2.9],R0=lanePt(b,-5.5,-r.lo*.2);return[seg([c.x,c.z],c.h,M,b.h,true,.5),seg(M,b.h,R0,dh,true,.7),seg(R0,dh,lanePt(b,10),dh,false,.8)]}
+  if(b.type==='perpRev'){const M=[b.x+f[0]*2.8,b.z+f[1]*2.8];return[seg([c.x,c.z],c.h,M,b.h,false,.5),seg(M,b.h,lanePt(b,9),dh,false,.7)]}
+  // out of a lay-by: back up a little if there is room behind, then pull out
+  const bk=1.3,ok=!cars.some(o=>o!==c&&Math.abs(o.x-c.x)<8&&Math.abs(o.z-c.z)<8&&inPose({x:c.x-r.dx*(bk+.2),z:c.z-r.dz*(bk+.2),h:c.h},o.x+r.dx*BHL,o.z+r.dz*BHL,.3)),S=ok?[c.x-r.dx*bk,c.z-r.dz*bk]:[c.x,c.z];
+  // full lock out of the slot (about a 5 m turning circle), then straighten into the lane
+  const a=.62,P1=[S[0]+r.dx*2.9+r.ix*.95,S[1]+r.dz*2.9+r.iz*.95],h1=Math.atan2(r.dx*Math.cos(a)+r.ix*Math.sin(a),r.dz*Math.cos(a)+r.iz*Math.sin(a));
+  return(ok?[seg([c.x,c.z],c.h,S,c.h,true,.5)]:[]).concat([seg(S,dh,P1,h1,false,.55),seg(P1,h1,lanePt(b,11),dh,false,.6)])}
+function newMan(segs,o={}){return Object.assign({segs,k:0,s:0,v:0,pause:.4,wait:0},o)}
+function inPose(q,x,z,m){const fx=Math.sin(q.h),fz=Math.cos(q.h),dx=x-q.x,dz=z-q.z;return Math.abs(dx*fx+dz*fz)<BHL+m&&Math.abs(dx*fz-dz*fx)<BHW+m}
+function manBlocked(c,q){if(P.mode==='foot'&&inPose(q,P.x,P.z,.45))return P;
+  for(const p of peds)if(p.ch.g.visible&&upright(p)&&Math.abs(p.x-q.x)<4&&Math.abs(p.z-q.z)<4&&inPose(q,p.x,p.z,.3))return p;
+  for(const o of cars){if(o===c||Math.abs(o.x-q.x)>6||Math.abs(o.z-q.z)>6)continue;if(inPose(q,o.x,o.z,.2))return o;for(const[x,z]of corners(o))if(inPose(q,x,z,.08))return o}return null}
+// returns 'run', 'done', 'disturbed' (knocked off the path) or 'stuck' (blocked too long)
+function manStep(c,dt){const m=c.man;if(!m)return'done';if(m.lx!==undefined&&Math.hypot(c.x-m.lx,c.z-m.lz)>.6){c.man=null;return'disturbed'}
+  const S=m.segs[m.k];if(m.pause>0){m.pause-=dt;c.speed=0;return'run'}
+  const Q0=pathPose(S,Math.min(S.L,m.s+(S.rev?.9:.9+m.v*.3))),who=manBlocked(c,Q0);
+  if(who&&who!==P&&who.ch&&m.wait>1.2){// someone on foot in the way steps aside
+    const fx=Math.sin(Q0.h),fz=Math.cos(Q0.h),s=((who.x-Q0.x)*fz-(who.z-Q0.z)*fx)>=0?1:-1;who.x+=fz*s*1.6*dt;who.z-=fx*s*1.6*dt;who.h=Math.atan2(fz*s,-fx*s);if(who.ch.g)who.ch.g.position.set(who.x,0,who.z)}
+  if(who){m.v=0;c.speed=0;m.wait+=dt;if(m.wait>2&&(c.honkT||0)<performance.now()&&Math.hypot(P.x-c.x,P.z-c.z)<60){audHorn(audKind(c),c.x,c.z);c.honkT=performance.now()+4500}if(m.wait>14){c.man=null;return'stuck'}return'run'}m.wait=0;
+  const vmax=S.rev?1.8:(m.vmax||4.2),rem=S.L-m.s,tgt=Math.min(vmax,Math.sqrt(2*1.5*rem)+.2);m.v+=clamp(tgt-m.v,-4*dt,2.2*dt);m.s=Math.min(S.L,m.s+Math.max(.1,m.v)*dt);
+  const Q=pathPose(S,m.s);c.x=Q.x;c.z=Q.z;c.h=Q.h;c.speed=S.rev?-m.v:m.v;c.kvx=c.kvz=c.spin=0;c.g.position.set(c.x,c.y||0,c.z);c.g.rotation.y=c.h;m.lx=c.x;m.lz=c.z;
+  if(m.s>=S.L-.01){m.k++;m.s=0;m.v=0;if(m.k>=m.segs.length){c.h=S.h1;c.g.rotation.y=c.h;c.speed=0;c.man=null;return'done'}m.pause=.6}
+  return'run'}
+// parked cars in lay-bys beside the start and around campus
+{let n=0;const fill=(L,pr)=>{for(const b of L){if(n>=14||rnd()>pr)continue;placeAt(makeCar(b.x,b.z,b.h,CARC[(n*5+2)%CARC.length]),b);n++}};
+  fill(laybyNear(START.x,START.z,2,'decor',45),1);
+  for(let k=0;k<40&&n<14;k++){const e=RE[longE[rnd()*longE.length|0]],i=rnd()*(e.length-1)|0,t=R(.2,.8),x=e[i][0]+(e[i+1][0]-e[i][0])*t,z=e[i][1]+(e[i+1][1]-e[i][1])*t;fill(laybyNear(x,z,2+(rnd()*2|0),'decor',30),.75)}}
+// the CPDM parking strip: its bays join the rest (some already taken)
+if(CPF)CPF.park.forEach((p,k)=>{const s=nearEdge(p.x,p.z),b=bayRoad({x:p.x,z:p.z,h:p.h,type:'perpFwd',group:'cpdm',ei:s.ei,si:s.i,occ:null,res:null}),f=fwdV(p.h);if(f[0]*b.rd.ix+f[1]*b.rd.iz>0)b.type='perpRev';BAYS.push(b);if(k%3!==2)placeAt(makeCar(p.x,p.z,p.h,CARC[(k*3+1)%CARC.length]),b)});
+const peds=[];const AGST=new Set(['idle','go','inside','chat','gawk','sit','tend','post','tocar','drive']);let RSB=2;
 // walkers keep to footpaths and lawns: a straight walk may cross a road, but only briefly and only now and then
 function walkTarget(x,z){let fb=null;for(let i=0;i<40;i++){const[tx,tz]=randFree(x,z,15,60);if(isRoad(cellAt(tx,tz)))continue;const L=Math.hypot(tx-x,tz-z),n=Math.ceil(L/2);let r=0;
     for(let k=1;k<n;k++)if(isRoad(cellAt(x+(tx-x)*k/n,z+(tz-z)*k/n)))r++;if(r<=1)return[tx,tz];if(r<=9&&!fb)fb=[tx,tz]}
@@ -1063,6 +1153,7 @@ function stealSec(c){if(c.type!=='sec')return;addWanted(2);const i=secs.indexOf(
 function pullOut(c,side){// the driver/rider is dragged out and shoved away from you
   if(!c.driver)return;c.driver=false;const[ox,oz]=L2W(c,side*(c.kind?.9:1.6),c.kind?0:.1),dx=ox-c.x,dz=oz-c.z,d=Math.hypot(dx,dz)||1;let p;
   if(c.kind&&c.riderLook){p=ejectRider(c,dx/d*3.2,dz/d*3.2,2);if(p)say(p,pick(['My '+BK[c.kind].name+'!','Chor! Chor!','Hey! Give it back!']))}
+  else if(c.owner&&c.owner.st==='drive'){p=c.owner;if(c.pm&&c.pm.bay&&c.pm.bay.res===c)c.pm.bay.res=null;p.cm=null;loseCar(p);if(c.drv){c.hi.remove(c.drv.g);c.drv=null}c.drvLook=null;p.x=ox;p.z=oz;p.ch.g.visible=true;p.fy=0;launchBody(p,dx/d*3.4,dz/d*3.4,2.2,-4,false);hurt(p,4,false);say(p,pick(['My car!','Arre! That is my car!','Somebody stop him!']))}
   else{p=spawnPed(ox,oz,true);if(c.drvLook){scene.remove(p.ch.g);p.ch=makeChar(c.drvLook);c.drvLook=null;if(c.drv){c.hi.remove(c.drv.g);c.drv=null}}p.fy=0;launchBody(p,dx/d*3.4,dz/d*3.4,2.2,-4,false);hurt(p,4,false)}
   if(p)p.t=6;addWanted(1);banner('',c.kind?'Hey! That is my '+BK[c.kind].name+'!':'Hey! That is my car!','#fff',1.4)}
 function toggleCar(){if(P.ko!==0||P.gu>0||P.veh)return;
@@ -1175,22 +1266,23 @@ function makeAmbulance(x,z,h){const c=makeCar(x,z,h,0xf6f6f2,false);c.type='amb'
   add(1.86,.85,2.9,0,1.55,-.55,M(0xf6f6f2));add(1.95,.22,4.26,0,.98,0,M(0xd11f2a));add(.95,.06,.3,0,2.0,-.55,M(0xd11f2a));add(.3,.06,.95,0,2.0,-.55,M(0xd11f2a));
   for(const s of[-1,1]){add(.06,.55,.18,s*.96,1.55,-.55,M(0xd11f2a));add(.06,.18,.55,s*.96,1.55,-.55,M(0xd11f2a))}
   c.amb=[new THREE.MeshLambertMaterial({color:0xff2222}),new THREE.MeshLambertMaterial({color:0xffffff})];add(.55,.18,.3,-.35,2.05,.8,c.amb[0]);add(.55,.18,.3,.35,2.05,.8,c.amb[1]);return c}
-function setupAmbulances(){const hc=byN(129);const sp=hc?spot(129):{x:0,z:0},e=nearEdge(sp.x,sp.z);let nx=-e.dir[1],nz=e.dir[0];
-  if(hc&&((hc.cx-sp.x)*nx+(hc.cz-sp.z)*nz)<0){nx=-nx;nz=-nz}
-  DEPOT={x:sp.x,z:sp.z,name:'Health Centre'};const h=Math.atan2(-nx,-nz);
-  for(let k=0;k<4;k++){let px=sp.x+nx*11+e.dir[0]*(k-1.5)*4.6,pz=sp.z+nz*11+e.dir[1]*(k-1.5)*4.6;for(let g=0;g<6&&solidAt(px,pz,1);g++){px-=nx;pz-=nz}
-    const c=makeAmbulance(px,pz,h);AMB.push({car:c,id:k+1,st:'idle',jobs:[],load:[],park:{x:px,z:pz,h},t:0})}}
+function setupAmbulances(){const hc=byN(129);const sp=hc?spot(129):{x:0,z:0};DEPOT={x:sp.x,z:sp.z,name:'Health Centre'};
+  let row=perpRow(sp.x,sp.z,4,'amb',75,(cx,cz,nx,nz)=>{const d=Math.hypot(cx-sp.x,cz-sp.z);return hc&&((hc.cx-cx)*nx+(hc.cz-cz)*nz)<0?d+30:d},'yel');
+  if(!row.length){const e=nearEdge(sp.x,sp.z);let nx=-e.dir[1],nz=e.dir[0];if(hc&&((hc.cx-sp.x)*nx+(hc.cz-sp.z)*nz)<0){nx=-nx;nz=-nz}for(let k=0;k<4;k++)row.push(looseBay(sp.x+nx*(RW[RE[e.ei].k]/2+2.6)+e.dir[0]*(k-1.5)*3.4,sp.z+nz*(RW[RE[e.ei].k]/2+2.6)+e.dir[1]*(k-1.5)*3.4,Math.atan2(-nx,-nz),'perpRev','amb'))}
+  else for(const b of row){const ry=Math.atan2(b.rd.dx,b.rd.dz);PADS.red.push([1.5,.02,.4,b.x,.11,b.z,ry],[.4,.02,1.5,b.x,.11,b.z,ry])}
+  row.forEach((b,k)=>{const c=makeAmbulance(b.x,b.z,b.h);b.occ=c;AMB.push({car:c,id:k+1,st:'idle',jobs:[],load:[],bay:b,park:{x:b.x,z:b.z,h:b.h},t:0})})}
+function startPark(a){const c=a.car;c.route=null;c.man=newMan(buildEnter(c,a.bay),{vmax:4});a.st='parking'}
 function ambFree(a){return AMB_CAP-a.jobs.length-a.load.length}
 function routeAmb(a){const c=a.car;if(a.jobs.length){a.jobs.sort((p,o)=>Math.hypot(p.x-c.x,p.z-c.z)-Math.hypot(o.x-c.x,o.z-c.z));const p=a.jobs[0];a.target=p;
     c.route={pts:planRoute(c.x,c.z,p.x,p.z),i:0};const L=c.route.pts[c.route.pts.length-1];if(Math.hypot(L[0]-p.x,L[1]-p.z)>30)c.route.pts.push([p.x,p.z]);a.st='out'}
-  else{a.target=null;c.route={pts:planRoute(c.x,c.z,DEPOT.x,DEPOT.z),i:0};c.route.pts.push([a.park.x,a.park.z]);a.st='return'}}
+  else{a.target=null;const A=approachOf(a.bay);c.route={pts:planRoute(c.x,c.z,A[0],A[1]),i:0};c.route.pts.push(A);a.A=A;a.st='return'}c.man=null}
 let dispT=0;
 function dispatch(){
   for(const a of AMB)a.jobs=a.jobs.filter(p=>(p.st==='critical'||p.st==='dead')&&p.ambBy===a);
   const waiting=peds.filter(p=>(p.st==='critical'||p.st==='dead')&&!p.ambBy);
   // the living first (most hurt first), then the dead in the order they fell
   waiting.sort((a,b)=>(a.st==='critical'?0:1)-(b.st==='critical'?0:1)||(a.st==='critical'?a.hp-b.hp:0));
-  for(const p of waiting){let best=null,bc=1e18;for(const a of AMB){if(a.st==='unload'||a.st==='parking'||ambFree(a)<=0)continue;
+  for(const p of waiting){let best=null,bc=1e18;for(const a of AMB){if(a.st==='drop'||a.st==='parking'||ambFree(a)<=0)continue;
       let base;if(a.st==='idle')base=Math.hypot(DEPOT.x-p.x,DEPOT.z-p.z);else{base=Math.hypot(a.car.x-p.x,a.car.z-p.z);for(const j of a.jobs)base=Math.min(base,Math.hypot(j.x-p.x,j.z-p.z));base+=140*a.jobs.length}if(base<bc){bc=base;best=a}}
     if(!best)break;best.jobs.push(p);p.ambBy=best;if(best.st==='idle'||best.st==='return')routeAmb(best)}}
 function updAmbulances(dt,now,q){dispT-=dt;if(dispT<=0){dispatch();dispT=.5}
@@ -1198,16 +1290,17 @@ function updAmbulances(dt,now,q){dispT-=dt;if(dispT<=0){dispatch();dispT=.5}
   for(const a of AMB){if((a.st!=='out'&&a.st!=='return')||ambFree(a)<=0&&!a.jobs.length)continue;const c=a.car;for(const p of peds){if(p.st!=='critical'&&p.st!=='dead')continue;if(Math.abs(p.x-c.x)>14||Math.abs(p.z-c.z)>14||Math.hypot(p.x-c.x,p.z-c.z)>12)continue;
     if(p.ambBy===a){a.target=p;a.st='load';a.t=2.4;c.speed=0;break}if(a.jobs.length+a.load.length>=AMB_CAP)continue;if(p.ambBy){const o=p.ambBy;o.jobs=o.jobs.filter(j=>j!==p);if(o.st==='out'&&o.target===p)routeAmb(o)}p.ambBy=a;a.jobs.push(p);a.target=p;a.st='load';a.t=2.4;c.speed=0;break}}
   for(const a of AMB){const c=a.car,on=a.st==='out'||a.st==='return'||a.st==='load'||a.st==='parking'&&a.load.length>0;c.amb[0].emissive.setHex(on&&(now/180|0)%2?0xff0000:0);c.amb[1].emissive.setHex(on&&!((now/180|0)%2)?0xaaaaaa:0);
-    if(a.st==='idle'){c.speed=0;continue}
+    if(a.st==='idle'){if(Math.abs(c.speed)>.1||c.kvx||c.kvz||c.spin)moveCar(c,dt);else c.speed=0;
+      // knocked out of its bay: drive back in when it's clear
+      a.rt=(a.rt||0)-dt;if(a.rt<=0){a.rt=6;if(Math.hypot(c.x-a.bay.x,c.z-a.bay.z)>1.2&&Math.abs(c.speed)<.1)startPark(a)}continue}
     if(a.st==='out'){const p=a.target;if(!p||p.ambBy!==a||(p.st!=='critical'&&p.st!=='dead')){a.jobs=a.jobs.filter(j=>j!==p);routeAmb(a);continue}
       const arrived=follow(c,dt,q,26,true),dp=Math.hypot(p.x-c.x,p.z-c.z);if(dp<9||(arrived||c.wait>5)&&dp<34){a.st='load';a.t=2.4+dp/5;c.speed=0}else if(arrived){c.route={pts:[[p.x,p.z]],i:0}}}
     else if(a.st==='load'){c.speed=0;moveCar(c,dt);a.t-=dt;if(a.t<=0){const p=a.target;if(p&&(p.st==='critical'||p.st==='dead')){p.st='carried';p.ch.g.visible=false;a.load.push(p);a.jobs=a.jobs.filter(j=>j!==p)}
         if(a.jobs.length&&a.load.length<AMB_CAP)routeAmb(a);else{for(const j of a.jobs)j.ambBy=null;a.jobs=[];routeAmb(a)}}}
-    else if(a.st==='return'){const dp=Math.hypot(a.park.x-c.x,a.park.z-c.z);if(follow(c,dt,q,a.load.length?26:16,a.load.length>0)||dp<22){a.st='parking';a.pk={x:c.x,z:c.z,h:c.h,t:0,d:Math.max(1.2,dp/6)}}}
-    else if(a.st==='parking'){// glide into the bay beside the others
-      const k=a.pk;k.t+=dt;const f=Math.min(1,k.t/k.d),e=f*f*(3-2*f);c.x=k.x+(a.park.x-k.x)*e;c.z=k.z+(a.park.z-k.z)*e;c.h=k.h+angDiff(a.park.h,k.h)*e;c.speed=0;c.kvx=c.kvz=c.spin=0;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;
-      if(f>=1){a.st=a.load.length?'unload':'idle';a.t=3}}
-    else if(a.st==='unload'){a.t-=dt;if(a.t<=0){for(const p of a.load){p.ambBy=null;if(p.dead){p.st='hospital';p.t=6;p.morgue=true}else{p.st='hospital';p.t=R(20,35);p.morgue=false}}a.load=[];a.st='idle'}}}
+    else if(a.st==='return'){const A=a.A||approachOf(a.bay);if(follow(c,dt,q,a.load.length?26:16,a.load.length>0)||Math.hypot(A[0]-c.x,A[1]-c.z)<5){if(a.load.length){a.st='drop';a.t=3;c.speed=0}else startPark(a)}}
+    else if(a.st==='drop'){// at the Health Centre door: patients are wheeled in, then it parks
+      c.speed+=clamp(-c.speed,-14*dt,14*dt);moveCar(c,dt);a.t-=dt;if(a.t<=0){for(const p of a.load){p.ambBy=null;if(p.dead){p.st='hospital';p.t=6;p.morgue=true}else{p.st='hospital';p.t=R(20,35);p.morgue=false}}a.load=[];startPark(a)}}
+    else if(a.st==='parking'){const r=manStep(c,dt);if(r==='done'||r==='stuck')a.st='idle';else if(r==='disturbed')c.man=newMan(buildEnter(c,a.bay),{vmax:4})}}
   // discharged patients walk out of the Health Centre; the dead are replaced by someone new elsewhere
   for(const p of peds){if(p.st!=='hospital')continue;p.t-=dt;if(p.t>0)continue;if(p.role&&p.morgue){p.dead=false;p.hp=p.mx=R(85,120);resetPose(p.ch);p.st='inside';p.t=R(120,400);p.task=null;continue}let x,z;if(p.morgue){const s=hiddenSpot(q,140,230);if(!s){p.t=3;continue}[x,z]=s}else{x=DEPOT.x+R(-3,3);z=DEPOT.z+R(-3,3)}
     Object.assign(p,{x,z,st:'idle',t:R(1,3),ta:0,fy:0,hp:p.morgue?R(85,120):R(75,100),dead:false,mad:false,hpShow:0});p.mx=p.morgue?p.hp:Math.max(p.mx,p.hp);resetPose(p.ch);p.ch.g.visible=true;p.ch.g.position.set(x,0,z)}}
@@ -1216,18 +1309,22 @@ const SEC=[];
 function postOf(gp){const ok=(x,z,h)=>{const fx=Math.sin(h),fz=Math.cos(h);for(const[a,b]of[[0,0],[2.4,1.2],[2.4,-1.2],[-2.4,1.2],[-2.4,-1.2]]){const px=x+fx*a+fz*b,pz=z+fz*a-fx*b;if(solidAt(px,pz,.6)||isRoad(cellAt(px,pz)))return false}return true};
   for(const inn of[12,16,20,9,25])for(const side of[1,-1])for(const sd of[6,9,13]){const x=gp.x+gp.inx*inn+gp.ux*side*(gp.gw/2+sd),z=gp.z+gp.inz*inn+gp.uz*side*(gp.gw/2+sd),h=Math.atan2(-gp.ux*side,-gp.uz*side);if(ok(x,z,h))return{x,z,h}}
   return{x:gp.x+gp.inx*14+gp.ux*(gp.gw/2+6),z:gp.z+gp.inz*14+gp.uz*(gp.gw/2+6),h:Math.atan2(-gp.ux,-gp.uz)}}
-function setupSecurity(){for(const gp of GATEP){const p=postOf(gp);const c=makeCar(p.x,p.z,p.h,0,true);SEC.push({gate:gp.name,post:p,car:c,st:'parked',t:0})}}
+function setupSecurity(){for(const gp of GATEP){const G=[gp.x+gp.inx*15,gp.z+gp.inz*15];
+    let row=perpRow(G[0],G[1],1,'sec',34,(cx,cz)=>{const v=(cx-gp.x)*gp.inx+(cz-gp.z)*gp.inz;return v<9||v>40?null:Math.hypot(cx-G[0],cz-G[1])});
+    let b=row[0];if(!b){const p=postOf(gp);b=looseBay(p.x,p.z,p.h,'perpRev','sec')}
+    const c=makeCar(b.x,b.z,b.h,0,true);b.occ=c;SEC.push({gate:gp.name,post:{x:b.x,z:b.z,h:b.h},bay:b,car:c,st:'parked',t:0})}}
 function secPark(s){const c=s.car;c.x=s.post.x;c.z=s.post.z;c.h=s.post.h;c.speed=0;c.kvx=c.kvz=c.spin=0;c.route=null;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;s.st='parked'}
 function secReset(){secs.length=0;for(const s of SEC){if(!s.car){s.car=makeCar(s.post.x,s.post.z,s.post.h,0,true)}secPark(s)}}
 function updSecurity(dt,now,q){const want=Math.min(4,P.wanted);secSpawnT-=dt;
   const chasing=SEC.filter(s=>s.st==='chase');
-  if(chasing.length<want&&secSpawnT<=0){let best=null,bd=1e18;for(const s of SEC){if(!s.car||(s.st!=='parked'&&s.st!=='return'))continue;const d=Math.hypot(s.car.x-q.x,s.car.z-q.z);if(d<bd){bd=d;best=s}}
-    if(best){best.st='chase';best.car.route=null;best.rt=0;secs.push(best.car)}secSpawnT=2}
+  if(chasing.length<want&&secSpawnT<=0){let best=null,bd=1e18;for(const s of SEC){if(!s.car||(s.st!=='parked'&&s.st!=='return'&&s.st!=='parking'))continue;const d=Math.hypot(s.car.x-q.x,s.car.z-q.z);if(d<bd){bd=d;best=s}}
+    if(best){best.st='chase';best.car.route=null;best.car.man=null;best.rt=0;secs.push(best.car)}secSpawnT=2}
   if(chasing.length>want){chasing.sort((a,b)=>Math.hypot(b.car.x-q.x,b.car.z-q.z)-Math.hypot(a.car.x-q.x,a.car.z-q.z));const s=chasing[0];s.st='return';secs.splice(secs.indexOf(s.car),1);
-    s.car.route={pts:planRoute(s.car.x,s.car.z,s.post.x,s.post.z),i:0};s.car.route.pts.push([s.post.x,s.post.z])}
+    const A=approachOf(s.bay);s.car.route={pts:planRoute(s.car.x,s.car.z,A[0],A[1]),i:0};s.car.route.pts.push(A);s.A=A}
   for(const s of SEC){const c=s.car;if(!c){s.t-=dt;if(s.t<=0&&Math.hypot(s.post.x-q.x,s.post.z-q.z)>70){s.car=makeCar(s.post.x,s.post.z,s.post.h,0,true);secPark(s)}continue}
     if(s.st==='parked'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(Math.abs(c.speed)>.1||c.kvx||c.spin)moveCar(c,dt);continue}
-    if(s.st==='return'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(follow(c,dt,q,13,false))secPark(s);continue}
+    if(s.st==='return'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);const A=s.A||approachOf(s.bay);if(follow(c,dt,q,13,false)||Math.hypot(A[0]-c.x,A[1]-c.z)<5){c.route=null;c.man=newMan(buildEnter(c,s.bay));s.st='parking'}continue}
+    if(s.st==='parking'){const r=manStep(c,dt);if(r==='disturbed'||r==='stuck'&&(s.retry=(s.retry||0)+1)<3)c.man=newMan(buildEnter(c,s.bay));else if(r!=='run'){s.st='parked';s.retry=0}continue}
     // chase: drive the road network until close, then go straight for the player
     const d=Math.hypot(q.x-c.x,q.z-c.z);if(d>110){s.rt-=dt;if(!c.route||s.rt<=0||c.route.i>=c.route.pts.length){c.route={pts:planRoute(c.x,c.z,q.x,q.z),i:0};s.rt=4}s.road=true}else s.road=false}}
 setupAmbulances();setupSecurity();
@@ -1427,7 +1524,7 @@ const ANYB=[...DOORS.keys()];const pickL=(L)=>L.length?L[rnd()*L.length|0]:ANYB[
 let _ag=null;const pickN=(L)=>{if(!_ag||!L.length)return pickL(L);let best=null,bd=1e18;for(let k=0;k<4;k++){const i=L[rnd()*L.length|0],d=DOORS.get(i),dd=(d.x-_ag.x)**2+(d.z-_ag.z)**2;if(dd<bd){bd=dd;best=i}}return best};
 const gateNode=(gp)=>{let b=-1,bd=1e9;for(let i=0;i<PN.x.length;i++){const d=Math.hypot(PN.x[i]-gp.x-gp.inx*10,PN.z[i]-gp.z-gp.inz*10);if(d<bd){bd=d;b=i}}return b};
 function mkAgent(role,extra){const o=randLook(role);const door=DOORS.get(extra.home)||DOORS.get(pickL(ANYB));const p=spawnPed(door?door.x:0,door?door.z:0,false);scene.remove(p.ch.g);p.ch=makeChar(o);
-  Object.assign(p,{role,home:extra.home,work:extra.work,friends:[],st:'inside',t:R(0,30),path:null,pi:0,chatCD:R(5,20),greetCD:R(3,10),wait:0},extra);p.ch.g.visible=false;AG.push(p);return p}
+  Object.assign(p,{role,look:o,home:extra.home,work:extra.work,friends:[],st:'inside',t:R(0,30),path:null,pi:0,chatCD:R(5,20),greetCD:R(3,10),wait:0},extra);p.ch.g.visible=false;AG.push(p);return p}
 {for(let i=0;i<72;i++)mkAgent('student',{home:pickL(HOSTELS),work:pickL(DEPS)});
  for(let i=0;i<18;i++)mkAgent('prof',{home:pickL(QUARTERS),work:pickL(DEPS)});
  for(let i=0;i<6;i++)mkAgent('mess',{home:pickL(HOSTELS),work:pickL(MESSES)});
@@ -1438,6 +1535,45 @@ function mkAgent(role,extra){const o=randLook(role);const door=DOORS.get(extra.h
  for(const p of AG){if(p.st!=='inside'||p.follow)continue;const T=plan(p);p.task=T;const b=T.b!==undefined?T.b:p.home;const d=DOORS.get(b);if(d){p.x=d.x;p.z=d.z}p.t=R(0,240)}
  // friends: people from the same hostel or department
  for(const p of AG){if(p.role!=='student'&&p.role!=='prof')continue;const pool=AG.filter(o=>o!==p&&(o.home===p.home||o.work===p.work)&&o.role===p.role);for(let k=0;k<4&&pool.length;k++)p.friends.push(pool.splice(rnd()*pool.length|0,1)[0])}}
+// ---- professors drive to work: each has a car in a lay-by by their quarters; in working hours it is driven to a bay by their department, and home again in the evening
+const PCARS=[];const WORKH=h=>h>=8.5&&h<19.5;
+function bayFree(b,me){if(b.res&&b.res!==me)return false;for(const c of cars){if(c===me)continue;if(Math.abs(c.x-b.x)<3&&Math.abs(c.z-b.z)<3&&Math.hypot(c.x-b.x,c.z-b.z)<2.6)return false}return true}
+function workBay(p,c){const d=DOORS.get(p.work);if(!d)return null;let best=null,bd=1e18;for(const b of BAYS){if((b.group!=='prof'&&b.group!=='cpdm')||b.home)continue;const dd=Math.hypot(b.x-d.x,b.z-d.z);if(dd<bd&&dd<170&&bayFree(b,c)){bd=dd;best=b}}return best}
+{const profs=AG.filter(p=>p.role==='prof'),byHome=new Map();for(const p of profs){if(!byHome.has(p.home))byHome.set(p.home,[]);byHome.get(p.home).push(p)}
+ for(const[hb,L]of byHome){const d=DOORS.get(hb);if(!d)continue;const slots=[];for(let t=0;t<5&&slots.length<L.length;t++){let got=[];for(let n=Math.min(4,L.length-slots.length);n>=1&&!got.length;n--)got=laybyNear(d.x,d.z,n,'prof',95);if(!got.length)break;slots.push(...got)}
+   L.forEach((p,k)=>{if(slots[k]){slots[k].home=true;p.homeBay=slots[k]}})}
+ for(const w of new Set(profs.map(p=>p.work))){const d=DOORS.get(w);if(!d)continue;const n=Math.min(4,profs.filter(p=>p.work===w).length+1);let got=[];for(let k=n;k>=1&&!got.length;k--)got=laybyNear(d.x,d.z,k,'prof',85)}
+ for(const p of profs){if(!p.homeBay)continue;const c=makeCar(p.homeBay.x,p.homeBay.z,p.homeBay.h,CARC[rnd()*CARC.length|0]);c.owner=p;p.car=c;PCARS.push(c);placeAt(c,p.homeBay);p.carAt='home';
+   if(WORKH(DN.t)){const b=workBay(p,c);if(b){p.homeBay.occ=null;placeAt(c,b);p.carAt='work'}}}}
+buildPads();
+function carBay(c){return BAYS.find(b=>b.occ===c&&Math.hypot(c.x-b.x,c.z-b.z)<8)}
+function carOK(p){const c=p.car;return!!c&&c.owner===p&&P.car!==c&&!(P.veh&&P.veh.c===c)&&!c.pm&&!!carBay(c)}
+function loseCar(p){const c=p.car;if(c){c.owner=null;c.pm=null;c.man=null;const i=PCARS.indexOf(c);if(i>=0)PCARS.splice(i,1);for(const b of BAYS){if(b.occ===c&&P.car===c)b.occ=null;if(b.res===c)b.res=null}}p.car=null}
+function dropCm(p){const cm=p.cm;if(cm&&cm.bay&&p.car&&cm.bay.res===p.car&&!p.car.pm)cm.bay.res=null;if(!p.car||!p.car.pm)p.cm=null}
+function startCommute(p,want,T){const c=p.car;if(!carOK(p)){loseCar(p);return false}
+  const b=want==='work'?workBay(p,c):p.homeBay;if(!b)return false;b.res=c;
+  p.cm={want,bay:b,T,stage:'walk'};const D=L2W(c,-1.75,.15),n=pnNear(D[0],D[1],80);if(n<0||Math.hypot(PN.x[n]-p.x,PN.z[n]-p.z)<6||!startPath(p,n)){p.st='tocar';p.ch.g.visible=true}return true}
+// walking up to the car: round the nearer end if you're on the passenger side, then to the driver's door
+function toCarStep(p,dt){const cm=p.cm,c=p.car;if(!cm||!carOK(p)){if(cm&&cm.bay&&cm.bay.res===c)cm.bay.res=null;p.cm=null;if(p.car&&!carOK(p)&&!(p.car.pm))loseCar(p);p.st='idle';p.t=1;return}
+  p.ch.g.visible=true;if(!cm.wp){const dx=p.x-c.x,dz=p.z-c.z,lx=dx*Math.cos(c.h)-dz*Math.sin(c.h),lz=dx*Math.sin(c.h)+dz*Math.cos(c.h);cm.wp=[];
+    if(lx>-1.2){const ez=(lz>=0?1:-1)*(BHL+1);if(lx>-.2)cm.wp.push(L2W(c,1.7,ez));cm.wp.push(L2W(c,-1.7,ez))}cm.wp.push(L2W(c,-1.75,.15))}
+  const w=cm.wp[0],dx=w[0]-p.x,dz=w[1]-p.z,d=Math.hypot(dx,dz);cm.tt=(cm.tt||0)+dt;
+  if(d<.35||cm.tt>30){cm.wp.shift();if(!cm.wp.length||cm.tt>30){board(p);return}return}
+  p.h+=angDiff(Math.atan2(dx,dz),p.h)*Math.min(1,8*dt);const sp=Math.min(1.5,d*2+.4);p.x+=Math.sin(p.h)*sp*dt;p.z+=Math.cos(p.h)*sp*dt;p.ph=(p.ph||0)+dt*sp*2.4;anim(p.ch,p.ph,.6);p.ch.g.position.set(p.x,0,p.z);p.ch.g.rotation.y=p.h}
+function board(p){const c=p.car,cm=p.cm;const from=carBay(c);if(from)from.occ=null;
+  c.driver=true;if(c.drv&&c.drvLook!==p.look){c.hi.remove(c.drv.g);c.drv=null}c.drvLook=p.look;c.dAnim=0;
+  p.st='drive';p.ch.g.visible=false;p.x=p.z=1e5;cm.stage='drive';c.pm={st:'exit',bay:cm.bay,from,p,t:0};c.man=newMan(buildExit(c,from||cm.bay),{pause:1.2})}
+function alight(c){const m=c.pm,p=m.p,b=m.bay;b.res=null;if(Math.hypot(c.x-b.x,c.z-b.z)<8)b.occ=c;c.pm=null;c.man=null;c.speed=0;c.route=null;c.driver=false;c.dAnim=0;
+  let[x,z]=L2W(c,-1.75,.15);if(solidAt(x,z,.3,.5))[x,z]=L2W(c,1.75,.15);p.x=x;p.z=z;p.h=c.h-Math.PI/2;p.ch.g.visible=true;p.ch.g.position.set(x,0,z);
+  const cm=p.cm;p.carAt=cm?cm.want:p.carAt;const T=cm&&cm.T;p.cm=null;p.task=T||plan(p);const d=T&&T.b!==undefined&&DOORS.get(T.b);if(!d||!startPath(p,d.node)){p.st='idle';p.t=2}}
+function updProfCars(dt,q){for(const c of PCARS){if(c.dAnim!==undefined){c.dAnim+=dt;const f=c.dAnim/1.1;if(c.door)c.door.rotation.y=f<1?Math.sin(f*Math.PI)*1.1:0;if(f>=1)c.dAnim=undefined}
+  const m=c.pm;if(!m)continue;if(P.car===c){c.pm=null;c.man=null;continue}if(P.veh&&P.veh.c===c){c.speed=0;continue}m.t+=dt;
+  if(m.st==='exit'){const r=manStep(c,dt);if(r==='disturbed')c.man=newMan(buildExit(c,m.from||m.bay));else if(r!=='run'){const A=approachOf(m.bay);c.route={pts:planRoute(c.x,c.z,A[0],A[1]),i:0};c.route.pts.push(A);m.A=A;m.st='drive';m.t=0}}
+  else if(m.st==='drive'){const near=Math.hypot(c.x-m.A[0],c.z-m.A[1])<4.5;if(follow(c,dt,q,11,false)||near){
+      if(!bayFree(m.bay,c)&&m.p.cm&&m.p.cm.want==='work'){const nb=workBay(m.p,c);if(nb&&nb!==m.bay){m.bay.res=null;nb.res=c;m.bay=nb;m.p.cm.bay=nb;const A=approachOf(nb);c.route={pts:planRoute(c.x,c.z,A[0],A[1]),i:0};c.route.pts.push(A);m.A=A;continue}}
+      c.route=null;c.man=newMan(buildEnter(c,m.bay));m.st='enter'}
+    else if(m.t>300&&Math.hypot(c.x-q.x,c.z-q.z)>150){placeAt(c,m.bay);alight(c)}}// hopelessly stuck somewhere nobody is watching
+  else if(m.st==='enter'){const r=manStep(c,dt);if(r==='disturbed'||r==='stuck'&&(m.retry=(m.retry||0)+1)<3)c.man=newMan(buildEnter(c,m.bay));else if(r!=='run')alight(c)}}}
 // Jubilee Gardens nature trail on the walking network: the loop, the gate spur, bench spots and birding spots
 const JUBLOOP=[],JUBWATCH=[];{const J=JUB,first=PN.x.length;for(let i=0;i<J.trail.length;i+=2)JUBLOOP.push(pnAdd(J.trail[i][0],J.trail[i][1]));for(let i=0;i<JUBLOOP.length;i++)pnLink(JUBLOOP[i],JUBLOOP[(i+1)%JUBLOOP.length]);
   const G=J.gate,off=0,gi=pnAdd(J.spur[0][0]+G.ux*off,J.spur[0][1]+G.uz*off),go=pnAdd(G.x-G.inx*4+G.ux*off,G.z-G.inz*4+G.uz*off);pnLink(gi,go);pnLink(gi,JUBLOOP[Math.round(J.spurI/2)%JUBLOOP.length]);
@@ -1475,7 +1611,8 @@ function plan(p){const h=DN.t,r=rnd();_ag=p;const pickL=pickN;const at=b=>({kind
     default:return at(p.home)}}
 function startPath(p,target){const a=pnNear(p.x,p.z,60);const path=pnPath(a,target);if(!path){p.path=null;return false}p.path=path;p.pi=0;p.st='go';p.stuck=0;p.wait=0;return true}
 function showAt(p,x,z){p.x=x;p.z=z;p.ch.g.visible=true;p.ch.g.position.set(x,0,z)}
-function nextTask(p){const T=plan(p);p.task=T;
+function nextTask(p){if(p.cm)dropCm(p);const T=plan(p);p.task=T;
+  if(p.role==='prof'&&p.car&&!p.cm&&T.kind==='in'){const want=T.b===p.work&&p.carAt==='home'&&WORKH(DN.t)?'work':T.b===p.home&&p.carAt==='work'?'home':null;if(want&&startCommute(p,want,T))return}
   if(T.kind==='in'){const d=DOORS.get(T.b);if(!d){p.st='idle';p.t=R(3,8);return}if(!startPath(p,d.node)){p.st='inside';p.t=R(30,90)}}
   else if(T.kind==='sit'||T.kind==='tend'){if(!T.s||!startPath(p,T.s.node)){p.st='idle';p.t=5}}
   else if(T.kind==='visit'){const d=DOORS.get(T.b);if(!d||!startPath(p,d.node)){p.st='idle';p.t=5}}
@@ -1486,6 +1623,8 @@ function nextTask(p){const T=plan(p);p.task=T;
 // incidents (someone hurt nearby) draw a crowd
 const INC=[];function incident(x,z){INC.push({x,z,t:12});if(INC.length>8)INC.shift()}
 function agentStep(p,dt,dP){p.chatCD-=dt;p.greetCD-=dt;const far=dP>240;
+  if(p.st==='drive'){p.ch.g.visible=false;if(!p.car||!p.car.pm){const c=p.car;if(c){const[x,z]=L2W(c,-2.2,.15);p.x=x;p.z=z}else{const d=DOORS.get(p.home);if(d){p.x=d.x;p.z=d.z}}p.ch.g.visible=true;p.st='idle';p.t=1;p.cm=null}return}
+  if(p.st==='tocar'){toCarStep(p,dt);return}
   if(p.st==='inside'&&p.follow){const L=p.follow;if(L.st!=='inside'&&L.ch.g.visible){showAt(p,L.x,L.z);p.st='go'}else p.ch.g.visible=false;return}
   if(p.st==='inside'){p.ch.g.visible=false;p.t-=dt;if(p.t>0)return;// come out of the building and get on with the day
     const d=DOORS.get(p.task&&p.task.b!==undefined?p.task.b:p.home)||DOORS.get(p.home);if(p.role==='visitor'||p.role==='kid'){if(p.follow){return}const gp=GATEP[rnd()*GATEP.length|0];const n=gateNode(gp);showAt(p,PN.x[n],PN.z[n])}else if(d)showAt(p,d.x,d.z);else{p.t=60;return}
@@ -1509,7 +1648,8 @@ function agentStep(p,dt,dP){p.chatCD-=dt;p.greetCD-=dt;const far=dP>240;
     else if(p.st==='tend'){const b=Math.sin(performance.now()/500+p.x);p.ch.la.rotation.x=p.ch.ra.rotation.x=-1.2+b*.4;p.ch.ll.rotation.x=p.ch.rl.rotation.x=0}
     p.ch.g.position.set(p.x,p.st==='sit'?-.7*(p.ch.o.h||1):0,p.z);p.ch.g.rotation.y=p.h;p.ch.g.rotation.x=p.st==='tend'?.5:0;
     if(p.t<=0){p.ch.g.rotation.x=0;p.ch.g.position.y=0;if(p.st==='chat'&&p.after2==='inside'){p.after2=null;p.st='inside';p.t=R(70,260);p.ch.g.visible=false;if(rnd()<.6)say(p,pick(['Bye!','See you!','Chalo']))}else if(p.st==='chat'&&p.saved){p.path=p.saved;p.pi=p.savedI;p.saved=null;p.st='go';if(rnd()<.6)say(p,pick(['Bye!','See you!','Chalo','Catch you later','Ok bye']))}else{p.st='idle';p.t=R(.5,2)}p.with=null}return}
-  if(p.st==='go'){if(!p.path||p.pi>=p.path.length){arrive(p);return}
+  if(p.st==='go'){if(p.cm&&p.cm.stage==='walk'&&p.car&&Math.abs(p.x-p.car.x)<7&&Math.abs(p.z-p.car.z)<7){p.st='tocar';return}
+    if(!p.path||p.pi>=p.path.length){arrive(p);return}
     const n=p.path[p.pi],tx=PN.x[n],tz=PN.z[n],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz);
     // before stepping onto a road crossing, wait for a gap in the traffic
     if(p.pi>0&&!far){const prev=p.path[p.pi-1];const link=PN.adj[prev].find(l=>l[0]===n);if(link&&link[2]&&d>2){let busy=false;const mx=(PN.x[prev]+tx)/2,mz=(PN.z[prev]+tz)/2;for(const c of cars){if(Math.abs(c.speed)<1.5)continue;const cd=Math.hypot(c.x-mx,c.z-mz);if(cd<20){const fx=Math.sin(c.h),fz=Math.cos(c.h);if(((mx-c.x)*fx+(mz-c.z)*fz)>-3){busy=true;break}}}
@@ -1518,6 +1658,8 @@ function agentStep(p,dt,dP){p.chatCD-=dt;p.greetCD-=dt;const far=dP>240;
     const run=p.role==='jogger'&&p.task&&p.task.kind==='jog'&&p.jogI!==undefined,sp=run?3.4:(p.role==='kid'?1.6:p.role==='prof'?1.25:1.45)*(p.hurry||1);
     p.h+=angDiff(far?Math.atan2(dx,dz):steer(p,Math.atan2(dx,dz),dt),p.h)*Math.min(1,7*dt);const ox=p.x,oz=p.z;const step=far?Math.min(d,sp*dt):sp*dt;p.x+=Math.sin(p.h)*step;p.z+=Math.cos(p.h)*step;
     if(!far){collide(p,.38);if(Math.hypot(p.x-ox,p.z-oz)<step*.3){p.stuck+=dt;if(p.stuck>3){p.pi++;p.stuck=0}if(p.stuck>1.5&&dP>60){p.x=tx;p.z=tz}}else p.stuck=0;p.ph+=dt*sp*(run?2.2:2.6);anim(p.ch,p.ph,run?1:.55)}
+    else{// out of sight nobody steers round things: if something (a parked car) keeps pushing them back, skip ahead to the next point
+      if(p.sfx!==undefined&&Math.hypot(ox-p.sfx,oz-p.sfz)<step*.3){p.stuck+=dt;if(p.stuck>2){p.x=tx;p.z=tz;p.stuck=0}}else p.stuck=0;p.sfx=ox;p.sfz=oz}
     p.ch.g.visible=true;p.ch.g.position.set(p.x,0,p.z);p.ch.g.rotation.y=p.h;
     // meet and greet along the way
     if(!far&&p.chatCD<=0&&(p.role==='student'||p.role==='prof'||p.role==='visitor')){for(const o of AG){if(o===p||(o.st!=='go'&&!(o.st==='idle'&&o.after))||o.chatCD>0||o.follow)continue;const ex=o.x-p.x,ez=o.z-p.z;if(Math.abs(ex)>3.2||Math.abs(ez)>3.2)continue;
@@ -1526,7 +1668,7 @@ function agentStep(p,dt,dP){p.chatCD-=dt;p.greetCD-=dt;const far=dP>240;
     // something happened nearby? go and look
     if(!far&&p.role!=='guard'&&INC.length){for(const I of INC){if(I.t>0&&Math.hypot(I.x-p.x,I.z-p.z)<26&&rnd()<.5){p.saved=p.path;p.savedI=p.pi;p.st='gawk';p.inc=I;p.t=R(6,12);p.phone=rnd()<.35;if(rnd()<.5)say(p,pick(LINES.gawk));break}}}
     return}}
-function arrive(p){const T=p.task||{};
+function arrive(p){if(p.cm&&p.cm.stage==='walk'){p.st='tocar';return}const T=p.task||{};
   if(T.kind==='in'&&DN.t>7&&DN.t<22&&rnd()<.3&&(p.role==='student'||p.role==='prof')){p.st='idle';p.after='inside';p.t=R(10,30);return}
   if(T.kind==='in'){p.st='inside';p.t=p.role==='student'?R(150,480):p.role==='prof'?R(240,600):p.role==='mess'?R(200,500):R(80,240);if(DN.t<6||DN.t>23)p.t*=4;p.ch.g.visible=false}
   else if(T.kind==='visit'){p.st='idle';p.t=R(6,15);if(rnd()<.5)say(p,pick(['Wow, nice building!','Take a photo!','So green here','Is this the famous tower?']))}
@@ -1844,10 +1986,10 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
     if(now-lastMouse>1200&&Math.abs(c.speed)>3)yaw+=angDiff(c.h+Math.PI,yaw)*Math.min(1,2.5*dt)}}
   // traffic following the real road network, driving on the left
   const q=pos();
-  for(const c of cars){if(c===P.car||c.type==='sec'||c.type==='amb')continue;if(!c.ai){if(c.speed||c.kvx||c.kvz||c.spin||c.hy||c.hvy||c.roll||c.rollv){c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),8*dt);moveCar(c,dt)}continue}
+  for(const c of cars){if(c===P.car||c.type==='sec'||c.type==='amb'||c.pm)continue;if(!c.ai){if(c.speed||c.kvx||c.kvz||c.spin||c.hy||c.hvy||c.roll||c.rollv){c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),8*dt);moveCar(c,dt)}continue}
     drive(c,dt,now,q)}
   // security
-  updAmbulances(dt,now,q);updSecurity(dt,now,q);
+  updAmbulances(dt,now,q);updSecurity(dt,now,q);updProfCars(dt,q);
   let seen=false;for(const c of secs){const dx=q.x-c.x,dz=q.z-c.z,d=Math.hypot(dx,dz);if(d<75)seen=true;c.bar[0].emissive.setHex((now/160|0)%2?0xff0000:0);c.bar[1].emissive.setHex((now/160|0)%2?0:0x0033ff);
     if(d>110&&c.route){follow(c,dt,q,26,true);continue}
     if(c.rev>0){c.rev-=dt;c.speed=-7;c.h-=clamp(angDiff(Math.atan2(dx,dz),c.h),-1,1)*dt}else{const df=angDiff(Math.atan2(dx,dz),c.h);c.h+=clamp(df,-2*dt,2*dt)*(c.speed>=0?1:-1);
@@ -1942,7 +2084,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={steer,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

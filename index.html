@@ -313,18 +313,19 @@ WD.b.forEach(b=>{const f=obb(b.p),A=area(b.p);let L=f.L,W=f.W;const ang=Math.ata
 {const mb=WD.b.find(b=>b.n.includes(100));if(mb){const f=obb(mb.p);WD.b=WD.b.filter(b=>{if(b===mb)return true;const[cx,cz]=centroid(b.p),dx=cx-f.cx,dz=cz-f.cz,u=dx*f.ux+dz*f.uz,v=-dx*f.uz+dz*f.ux;return!(Math.abs(u)<64&&Math.abs(v)<24)&&!(Math.abs(u)<24&&Math.abs(v)<64)})}}
 // ---- around Janatha Bazaar, from the map: the old big Staff Quarters blocks give way to rows of small two-storey quarters on four lanes
 // across the road (parallel to the road that bends away east), set well back from it, and a few small one-storey houses west of the bazaar
-const QS=(()=>{const a=-19*Math.PI/180,ux=Math.cos(a),uz=Math.sin(a),nx=-uz,nz=ux,R=(c,L,W)=>[[c[0]-ux*L/2-nx*W/2,c[1]-uz*L/2-nz*W/2],[c[0]+ux*L/2-nx*W/2,c[1]+uz*L/2-nz*W/2],[c[0]+ux*L/2+nx*W/2,c[1]+uz*L/2+nz*W/2],[c[0]-ux*L/2+nx*W/2,c[1]-uz*L/2+nz*W/2]];
-  const lanes=[],houses=[],small=[];for(let k=0;k<4;k++){const bx=76,bz=-350-27*k;lanes.push([[bx,bz],[bx+ux*82,bz+uz*82]]);for(const s of[-1,1])for(let m=0;m<4;m++)houses.push(R([bx+ux*(13+m*19)+nx*s*8.5,bz+uz*(13+m*19)+nz*s*8.5],14,8))}
-  const feed=[[76,-345],[76,-431]];for(const[x,z]of[[12,-337],[-2,-337],[12,-321],[-2,-321],[18,-360],[30,-374],[16,-388]])small.push([[x-5,z-4],[x+5,z-4],[x+5,z+4],[x-5,z+4]]);
-  return{lanes,feed,houses,small,laneD:(x,z)=>{let b=1e9;for(const L of lanes.concat([feed]))b=Math.min(b,Math.sqrt(segD2(x,z,L[0][0],L[0][1],L[1][0],L[1][1])));return b}}})();
+const QS=(()=>{const LZ=[-362,-392,-422],lanes=LZ.map(z=>[[68,z],[154,z]]);lanes.push([[152,-424],[152,-360]]);
+  const blocks=[];LZ.forEach((z,r)=>[82,108,134].forEach((x0,c)=>{const zb=z-17,zf=z-8;blocks.push({x0,zb,zf,lz:z,named:r===0&&c===1,
+    p:[[x0,zb],[x0+16,zb],[x0+16,zf],[x0+9.5,zf],[x0+9.5,zf+1.5],[x0+6.5,zf+1.5],[x0+6.5,zf],[x0,zf]]})}));
+  const small=[];for(const[x,z]of[[12,-337],[-2,-337],[12,-321],[-2,-321],[18,-360],[30,-374],[16,-388]])small.push([[x-5,z-4],[x+5,z-4],[x+5,z+4],[x-5,z+4]]);
+  return{LZ,lanes,blocks,small,laneD:(x,z)=>{let b=1e9;for(const L of lanes)b=Math.min(b,Math.sqrt(segD2(x,z,L[0][0],L[0][1],L[1][0],L[1][1])));return b}}})();
 WD.b=WD.b.filter(b=>{const[cx,cz]=centroid(b.p);return!(/Staff Quarters/.test(b.name||'')&&cx>-5&&cx<50&&cz>-410&&cz<-330)&&!(cx>64&&cx<165&&cz>-470&&cz<-345)});
-QS.houses.forEach((p,i)=>WD.b.push({name:i===13?'Staff Quarters':'',n:[102],c:'res',p}));QS.small.forEach(p=>WD.b.push({name:'',n:[102],c:'res',p,hh:5}));
+QS.blocks.forEach(q=>WD.b.push({name:q.named?'Staff Quarters':'',n:[102],c:'res',p:q.p,hh:7.9,qb:q}));QS.small.forEach(p=>WD.b.push({name:'',n:[102],c:'res',p,hh:5}));
 WD.b.sort((a,b)=>(b.name?1:0)-(a.name?1:0)||(b.n.some(n=>n===100||n===85||n===34||n===52)?1:0)-(a.n.some(n=>n===100||n===85||n===34||n===52)?1:0)||area(b.p)-area(a.p));
 WD.b=WD.b.filter(b=>{const q=settle(b.p);if(!q){DROPPED.push(b.name||b.n.join());return false}b.p=q;PLACED.push(q);return true});
 WD.b.forEach((b,i)=>{const st=styleOf(b),a=area(b.p);let h=st==='modern'?(a<500?10:a<1600?15:20):st==='newhostel'?15:(b.c==='food'||b.c==='bank')&&a<400?5:10;
-  for(const n of b.n)if(HEIGHT[n])h=HEIGHT[n];if(b.hh)h=b.hh;if(!b.n.length&&b.c==='nonac'){const[qx,qz]=centroid(b.p);if(qx>228&&qx<280&&qz>606&&qz<636){h=5;b.name=b.name||'Prakruti'}}const custom=b.n.some(n=>CUSTOM.has(n));let top=h;
+  for(const n of b.n)if(HEIGHT[n])h=HEIGHT[n];if(b.hh)h=b.hh;if(!b.n.length&&b.c==='nonac'){const[qx,qz]=centroid(b.p);if(qx>228&&qx<280&&qz>606&&qz<636){h=5;b.name=b.name||'Prakruti'}}const custom=b.n.some(n=>CUSTOM.has(n))||!!b.qb;let top=h;
   if(!custom)top=dressed(b.p,st,h);if(!b.n.includes(34))addPoly(b.p,h);const[cx,cz]=centroid(b.p);BLD.push({name:b.name,n:b.n,c:b.c,p:b.p,cx,cz,h,st,r:Math.sqrt(a)/2+22});
-  if(b.name&&!custom)labels.push([b.name,cx,top+4,cz,0])});
+  if(b.name&&(!custom||b.qb))labels.push([b.name,cx,(b.qb?9.4:top)+4,cz,0])});
 for(const p of WD.places){PL.push({name:p.name,n:p.n,x:p.p[0],z:p.p[1]});labels.push([p.name,p.p[0],p.n>=169?9:6,p.p[1],0])}
 const byN=n=>BLD.find(b=>b.n.includes(n))||PL.find(p=>p.n===n);
 const boxAt=(poly,y0,h,mat,cap,solid)=>{ex(poly,y0,h,mat,cap);if(solid)addPoly(poly,y0+h)};
@@ -510,8 +511,33 @@ let FPTEX=null;
  const dm=new THREE.Mesh(dg,DM);dm.receiveShadow=true;dm.renderOrder=3;scene.add(dm)}
 // the quarters' lanes: 4 m concrete strips
 {const m=new THREE.MeshLambertMaterial({map:FPTEX,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
- for(const[a,b]of QS.lanes.concat([QS.feed])){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),g=new THREE.BoxGeometry(4,.04,L+2);const U=g.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i),U.getY(i)*L/3);
+ for(const[a,b]of QS.lanes){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),g=new THREE.BoxGeometry(4,.04,L+2);const U=g.attributes.uv;for(let i=0;i<U.count;i++)U.setXY(i,U.getX(i),U.getY(i)*L/3);
    const o=new THREE.Mesh(g,m);o.position.set((a[0]+b[0])/2,.02,(a[1]+b[1])/2);o.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);o.receiveShadow=true;scene.add(o)}}
+// ---- the staff quarters blocks: two storeys in the campus's grey stone, a central stair tower with a breeze-block strip and the main door,
+// two flats a floor (balconies upstairs, windows with concrete sunshades), a flat roof with a parapet and a black water tank, each on its own hedged plot
+{const tS=mk(16,g=>stone(g,GR));tS.repeat.set(.25,.25);const mS=new THREE.MeshLambertMaterial({map:tS}),mC=XM.conc,mCore=new THREE.MeshLambertMaterial({color:0xd6cfbf}),
+   mWin=new THREE.MeshLambertMaterial({color:0x3a4650}),mFr=new THREE.MeshLambertMaterial({color:0xeae6dc}),mDoor=new THREE.MeshLambertMaterial({color:0x5e6b74}),mTank=new THREE.MeshLambertMaterial({color:0x2b2b2b}),
+   mHedge=new THREE.MeshLambertMaterial({color:0x3f7d36}),mJ=new THREE.MeshLambertMaterial({map:mk(16,g=>{g.fillStyle='#cfc8b8';g.fillRect(0,0,16,16);g.fillStyle='#6f6a60';for(let i=0;i<16;i+=4)for(let j=0;j<16;j+=4)g.fillRect(i+1,j+1,2,2)})});
+ mJ.map.repeat.set(1,4);const bx=(m,w,h,d,x,y,z)=>{const o=new THREE.Mesh(geo(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);return o};
+ const win=(x,z,w,y0,y1,nx,nz)=>{// a window in a wall facing (nx,nz): dark glass in a light frame, a sunshade over it
+   const t=nx?[.06,w]:[w,.06],f=nx?[.1,w+.2]:[w+.2,.1];bx(mFr,f[0],y1-y0+.2,f[1],x,(y0+y1)/2,z);bx(mWin,t[0],y1-y0,t[1],x+nx*.04,(y0+y1)/2,z+nz*.04);
+   bx(mC,nx?.6:w+.5,.08,nx?w+.5:.6,x+nx*.3,y1+.2,z+nz*.3)};
+ for(const q of QS.blocks){const{x0,zb,zf,lz}=q,xc=x0+8,zc=(zb+zf)/2,FL=.45,F1=3.6,RF=7.0;
+  bx(mC,16.3,FL,9.3,xc,FL/2,zc);bx(mS,16,RF-FL,9,xc,(FL+RF)/2,zc);bx(mC,16.25,.22,9.25,xc,F1,zc);bx(mC,16.3,.9,9.3,xc,RF+.45,zc);
+  // stair tower
+  bx(mCore,3,9.4,10.5,xc,4.7,zc+.75);bx(mC,3.3,.25,10.8,xc,9.4,zc+.75);bx(mJ,1.6,5.6,.06,xc,5.8,zf+1.53);bx(mDoor,1.2,2.15,.06,xc,FL+1.07,zf+1.53);bx(mC,2,.12,1,xc,2.85,zf+2);
+  for(const s of[-1,1]){const m=(a)=>xc+s*(8-a);// distance a from the outer end
+   win(m(2),zf,2.4,1.45,2.85,0,1);win(m(4.9),zf,1.8,1.45,2.85,0,1);win(m(4.9),zf,1.8,F1+1,F1+2.4,0,1);
+   bx(mWin,1.2,2.3,.06,m(1.75),F1+1.2,zf+.04);bx(mC,3.4,.12,1.3,m(2),F1+.06,zf+.65);bx(mC,3.4,1.0,.1,m(2),F1+.5,zf+1.25);for(const e of[-1,1])bx(mC,.1,1.0,1.3,m(2)+e*1.65,F1+.5,zf+.65);bx(mC,3.6,.08,1.5,m(2),F1+2.6,zf+.75);
+   for(const a of[2.5,5.5])for(const y of[1.45,F1+1])win(m(a),zb,1.6,y,y+1.4,0,-1);
+   for(const y of[1.45,F1+1])win(s<0?x0:x0+16,zc,1.6,y,y+1.4,s,0)}
+  const tk=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,1.5,12),mTank);tk.position.set(x0+12.7,RF+.9+.75,zc-1.5);tk.castShadow=true;scene.add(tk);
+  // hedged plot with a gap and a path to the stair door
+  const hz0=zb-2.5,hz1=lz-2.6,hx0=x0-2,hx1=x0+18,H=.8;
+  for(const[a,b,c,d]of[[hx0,hz0,hx1,hz0],[hx0,hz0,hx0,hz1],[hx1,hz0,hx1,hz1],[hx0,hz1,xc-.9,hz1],[xc+.9,hz1,hx1,hz1]]){const w=Math.abs(c-a)+.5,d2=Math.abs(d-b)+.5;bx(mHedge,w,H,d2,(a+c)/2,H/2,(b+d)/2);addPoly([[Math.min(a,c)-.25,Math.min(b,d)-.25],[Math.max(a,c)+.25,Math.min(b,d)-.25],[Math.max(a,c)+.25,Math.max(b,d)+.25],[Math.min(a,c)-.25,Math.max(b,d)+.25]],H)}
+  const pl=hz1-(zf+1.5)+.6;const pth=new THREE.Mesh(geo(1.4,.05,pl),new THREE.MeshLambertMaterial({map:FPTEX}));pth.position.set(xc,.03,zf+1.5+pl/2-.3);pth.receiveShadow=true;scene.add(pth)}
+ // a lawn with benches between the first lane and the road that bends away
+ for(const x of[118,128,138]){bx(new THREE.MeshLambertMaterial({color:0x2f6b4f}),2.2,.08,.55,x,.48,-352);bx(new THREE.MeshLambertMaterial({color:0x2f6b4f}),2.2,.5,.06,x,.75,-352.3);for(const e of[-1,1])bx(new THREE.MeshLambertMaterial({color:0x1d1d1d}),.06,.45,.5,x+e*1,.23,-352);addPoly([[x-1.1,-352.4],[x+1.1,-352.4],[x+1.1,-351.7],[x-1.1,-351.7]],.55)}}
 // street name signs, one per named road
 function streetSign(name,x,z,nx,nz){const c=document.createElement('canvas');c.width=320;c.height=64;const g=c.getContext('2d');g.fillStyle='#0f6b3a';g.fillRect(0,0,320,64);g.strokeStyle='#fff';g.lineWidth=4;g.strokeRect(4,4,312,56);g.fillStyle='#fff';g.font='700 28px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(name,160,34);
   const t=new THREE.CanvasTexture(c);const post=new THREE.Mesh(geo(.25,4,.25),M(0x9a9a9a));post.position.set(x,2,z);scene.add(post);
@@ -1285,7 +1311,7 @@ function follow(c,dt,q,vmax,siren){const r=c.route;if(c.stuck>1.5&&!(c.backT>0))
   if(tgt<.3){c.wait=(c.wait||0)+dt;if((ob.stat||siren&&ob.who&&Math.abs(ob.who.speed)<3)&&ob.gap<14&&c.wait>(siren?1.2:3)&&!sh){c.sh=3.6;c.shT=4}
     const o=ob.who;if(c.wait>4&&o&&o.ai&&o.type==='civ'&&!(o.backT>0)&&(c.wait|0)%5===4){o.backT=1.8;o.ai.sh=-2.6;o.ai.shT=4}
     if(c.wait>3&&ob.gap<1.6&&!(c.backT>0)&&((c.wait*2)|0)%8===6){c.backT=1.1;c.sh=3.6;c.shT=5}
-    if(c.wait>8&&o&&o.type==='civ'&&o!==P.car&&Math.hypot(o.x-q.x,o.z-q.z)>110&&Math.hypot(c.x-q.x,c.z-q.z)>110){respawnCar(o,q);c.wait=0}}else c.wait=Math.max(0,(c.wait||0)-dt);
+    if(c.wait>8&&o&&o.type==='civ'&&o!==P.car&&(Math.hypot(o.x-q.x,o.z-q.z)>110&&Math.hypot(c.x-q.x,c.z-q.z)>110||c.wait>12&&Math.hypot(o.x-q.x,o.z-q.z)>25&&!onScreen(o.x,o.z))){respawnCar(o,q);c.wait=0}}else c.wait=Math.max(0,(c.wait||0)-dt);
   if(c.sh){c.shT-=dt;if(ob.gap>1.3)tgt=Math.max(tgt,2.5);if(c.shT<=0&&tgt>.3)c.sh=0}
   if(c.daze>0){c.daze-=dt;tgt=0}
   c.speed+=clamp(tgt-c.speed,-26*dt,(siren?12:5)*dt);moveCar(c,dt);return false}
@@ -1352,7 +1378,11 @@ function updSecurity(dt,now,q){const want=Math.min(4,P.wanted);secSpawnT-=dt;
     const A=approachOf(s.bay);s.car.route={pts:planRoute(s.car.x,s.car.z,A[0],A[1]),i:0};s.car.route.pts.push(A);s.A=A}
   for(const s of SEC){const c=s.car;if(!c){s.t-=dt;if(s.t<=0&&Math.hypot(s.post.x-q.x,s.post.z-q.z)>70){s.car=makeCar(s.post.x,s.post.z,s.post.h,0,true);secPark(s)}continue}
     if(s.st==='parked'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(Math.abs(c.speed)>.1||c.kvx||c.spin)moveCar(c,dt);continue}
-    if(s.st==='return'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(c.crew&&c.crew.length){c.crew=c.crew.filter(o=>!o.gone&&o.cop);c.speed=0;continue}const A=s.A||approachOf(s.bay);if(follow(c,dt,q,13,false)||Math.hypot(A[0]-c.x,A[1]-c.z)<5){c.route=null;c.man=newMan(buildEnter(c,s.bay));s.st='parking'}continue}
+    if(s.st==='return'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(c.crew&&c.crew.length){c.crew=c.crew.filter(o=>!o.gone&&o.cop);c.speed=0;continue}const A=s.A||approachOf(s.bay);
+      // wedged somewhere for a long while: once nobody is watching, it is simply back at its post
+      {const dA=Math.hypot(A[0]-c.x,A[1]-c.z);if(dA<(s.rbest??1e9)-1){s.rbest=dA;s.rT=0}else s.rT=(s.rT||0)+dt;
+       if(s.rT>15&&Math.hypot(c.x-q.x,c.z-q.z)>25&&!onScreen(c.x,c.z)&&!onScreen(s.bay.x,s.bay.z)){c.route=null;c.man=null;c.speed=0;placeAt(c,s.bay);s.st='parked';s.rbest=undefined;s.rT=0;continue}}
+      if(follow(c,dt,q,13,false)||Math.hypot(A[0]-c.x,A[1]-c.z)<5){c.route=null;c.man=newMan(buildEnter(c,s.bay));s.st='parking';s.rbest=undefined;s.rT=0}continue}
     if(s.st==='parking'){const r=manStep(c,dt);if(r==='disturbed'||r==='stuck'&&(s.retry=(s.retry||0)+1)<3)c.man=newMan(buildEnter(c,s.bay));else if(r!=='run'){s.st='parked';s.retry=0}continue}
     // chase: drive the road network until close, then go straight for the player
     const d=Math.hypot(q.x-c.x,q.z-c.z);if(d>110){s.rt-=dt;if(!c.route||s.rt<=0||c.route.i>=c.route.pts.length){c.route={pts:planRoute(c.x,c.z,q.x,q.z),i:0};s.rt=4}s.road=true}else s.road=false}}
@@ -1566,9 +1596,9 @@ const segClear=(ax,az,bx,bz,skip=0)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.cei
 // zebra crossing on BEL Road to the strip
 {const near=(x,z)=>{let b=-1,bd=1e9;for(let i=0;i<PN.x.length;i++){const d=(PN.x[i]-x)**2+(PN.z[i]-z)**2;if(d<bd){bd=d;b=i}}return b};
  const a=near(642,-639),b=pnAdd(661,-639);pnLink(a,b,true);for(const s of SHOPS){const id=pnAdd(s.x-(s.big?9:s.x-664>0?s.x-664:0)-0,s.z);PN.x[id]=663;pnLink(b,id)}}
-{const F=QS.feed,fz=[],ids=[];for(const L of QS.lanes)fz.push(L[0][1]);fz.push(F[0][1]);fz.sort((a,b)=>b-a);for(const z of fz){const id=pnAdd(F[0][0],z);if(ids.length)pnLink(ids[ids.length-1],id);ids.push(id)}
- for(const L of QS.lanes){const s=ids[fz.indexOf(L[0][1])],Ln=Math.hypot(L[1][0]-L[0][0],L[1][1]-L[0][1]);let prev=s;for(let d=9.5;d<=Ln;d+=9.5){const id=pnAdd(L[0][0]+(L[1][0]-L[0][0])*d/Ln,L[0][1]+(L[1][1]-L[0][1])*d/Ln);pnLink(prev,id);prev=id}}
- for(const k of[0,2]){const a=ids[k];let b=-1,bd=1e9;for(let i=0;i<PN.x.length;i++){if(PN.x[i]>72||PN.x[i]<55)continue;const d=Math.hypot(PN.x[i]-PN.x[a],PN.z[i]-PN.z[a]);if(d<bd&&segClear(PN.x[i],PN.z[i],PN.x[a],PN.z[a])){bd=d;b=i}}if(b>=0)pnLink(a,b)}}
+{const east=[];for(const z of QS.LZ){let prev=-1;for(const x of[68,90,116,142,152]){const id=pnAdd(x,z);if(prev>=0)pnLink(prev,id);prev=id;if(x===152)east.push(id);
+    if(x===68){let b=-1,bd=7;for(let i=0;i<PN.x.length-1;i++){if(PN.x[i]>67.9)continue;const d=Math.hypot(PN.x[i]-x,PN.z[i]-z);if(d<bd){bd=d;b=i}}if(b<0){bd=1e9;for(let i=0;i<PN.x.length-1;i++){if(PN.x[i]>67.9||PN.x[i]<55)continue;const d=Math.hypot(PN.x[i]-x,PN.z[i]-z);if(d<bd){bd=d;b=i}}}pnLink(id,b)}}}
+ for(let i=1;i<east.length;i++)pnLink(east[i-1],east[i])}
 function pnNear(x,z,maxd=1e9){let b=-1,bd=maxd*maxd;for(let i=0;i<PN.x.length;i++){const d=(PN.x[i]-x)**2+(PN.z[i]-z)**2;if(d<bd){bd=d;b=i}}return b}
 // doors: a point just outside each building wall, joined to the nearest footpath with a clear line
 const DOORS=new Map();// BLD index -> {x,z,node}
@@ -2242,6 +2272,8 @@ function moveCar(c,dt){c.x+=Math.sin(c.h)*c.speed*dt;c.z+=Math.cos(c.h)*c.speed*
   if(hit&&c===P.car&&c.kind&&imp>7){ejectPlayer(c,imp)}
   if(hit){if(c===P.car&&imp>16&&!c.kind){P.hp-=Math.round(imp/3);P.hurt=.3}if(c===P.car&&imp>3)audImpact(c.x,c.z,imp*.9);c.stuck+=dt}else c.stuck=Math.max(0,c.stuck-dt*.5);
   c.g.position.set(c.x,(c.y||0)+(c.hy||0),c.z);c.g.rotation.order='YXZ';c.g.rotation.y=c.h;c.g.rotation.x=me?-clamp((c.vy||0)*.045,-.55,.55):0;if(c.kind)bikeAnim(c,dt);c.g.rotation.z=(c.roll||0)+(c.lean||0)}
+// a deadlocked car that nobody can see can be quietly moved on
+const _osv=new THREE.Vector3();function onScreen(x,z){_osv.set(x,1,z).project(camera);return _osv.z<1&&Math.abs(_osv.x)<1.15&&Math.abs(_osv.y)<1.15}
 function aheadBlocked(c,ox,oz,len=8){const fx=Math.sin(c.h),fz=Math.cos(c.h),ax=ox-c.x,az=oz-c.z,al=ax*fx+az*fz;return al>0&&al<len&&Math.abs(ax*fz-az*fx)<2.3}
 
 // ---------- minimap from the same map data

@@ -1144,6 +1144,7 @@ const ENGP={// per vehicle: pitch range (Hz, kept where small speakers play clea
   amb:{f0:62,f1:130,h:2,bmix:.45,lp0:280,lp1:480,g:.09,am:.3,noise:.02,gears:[0,7,14,22,32,60]},
   scooter:{f0:95,f1:175,h:2,bmix:.35,lp0:330,lp1:520,g:.07,am:.15,noise:.01,gears:[0,30]},
   motorbike:{f0:75,f1:150,h:1.5,bmix:.4,lp0:300,lp1:500,g:.1,am:.4,noise:.02,gears:[0,7,13,19,30,60]},
+  sport:{f0:85,f1:190,h:2,bmix:.4,lp0:340,lp1:620,g:.1,am:.3,noise:.02,gears:[0,9,16,23,30,38,60]},
   auto:{f0:70,f1:140,h:1.5,bmix:.45,lp0:280,lp1:460,g:.1,am:.5,noise:.025,gears:[0,5,9,14,60]},
   cycle:{f0:0,f1:0,g:0,noise:0}};
 const ENGM={
@@ -1151,6 +1152,7 @@ const ENGM={
   amb:{idle:700,red:4000,cyl:4,bias:[1,.78,.9,.72],pipe:2.6,muff:.5,r1:-.5,r2:.55,exl:.12,vl:.1,vf:4,jit:.15,turb:.45,lpHz:1200,gEx:1,gVib:.5,gIn:.04,drive:.9,vol:.6},
   scooter:{idle:1600,red:8000,cyl:1,pipe:.9,muff:.25,r1:-.6,r2:.55,exl:.3,vl:.12,vf:3,jit:.08,turb:.3,lpHz:2000,gEx:1,gVib:.2,gIn:.2,drive:.8,vol:.45},
   auto:{idle:750,red:4200,cyl:1,pipe:1.2,muff:.25,r1:-.5,r2:.5,exl:.25,vl:.12,vf:3,jit:.18,turb:.15,lpHz:1100,gEx:1,gVib:.45,gIn:.15,drive:.9,vol:.6},
+  sport:{idle:1200,red:10500,cyl:2,bias:[1,.85],pipe:1.2,muff:.3,r1:-.5,r2:.5,exl:.18,vl:.1,vf:3,jit:.1,turb:.25,lpHz:1800,gEx:1,gVib:.3,gIn:.18,drive:.95,vol:.65},
   motorbike:{idle:900,red:5500,cyl:1,pipe:1.4,muff:.3,r1:-.5,r2:.5,exl:.2,vl:.1,vf:3,jit:.12,turb:.2,lpHz:1400,gEx:1,gVib:.3,gIn:.15,drive:.9,vol:.6}};
 const ENG_WK="// Physically-informed engine: per-cylinder exhaust pressure pulses (4-stroke timing) + turbulent noise,\n// through an exhaust-pipe waveguide and a muffler resonator, plus block vibration and intake. Output DC-blocked and soft-limited.\nclass EngProc extends AudioWorkletProcessor{\n  static get parameterDescriptors(){return[{name:'rpm',defaultValue:800,minValue:0,maxValue:15000,automationRate:'k-rate'},{name:'thr',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}]}\n  constructor(){super();this.on=false;this.ph=Math.random();this.r=800;this.t=0;this.lp=0;this.dcx=0;this.dcy=0;this.cfg({cyl:4,pipe:2.2,muff:.35,r1:-.55,r2:.5,exl:.22,vl:.12,vf:3,jit:.06,turb:.25,lpHz:1800,gEx:1,gVib:.25,gIn:.15,drive:.8,vol:.55});\n    this.port.onmessage=e=>{const d=e.data;if(d.cfg)this.cfg(d.cfg);if('on' in d)this.on=d.on}}\n  cfg(c){this.c=c;const sr=sampleRate;this.L1=Math.max(8,Math.round(c.pipe/343*sr));this.L2=Math.max(4,Math.round(c.muff/343*sr));this.d1=new Float32Array(this.L1);this.d2=new Float32Array(this.L2);this.i1=0;this.i2=0;this.f1=0;this.f2=0;\n    this.bias=Float32Array.from({length:c.cyl},(_,k)=>(c.bias&&c.bias[k])||1);this.amp=new Float32Array(c.cyl).fill(1);this.last=new Float32Array(c.cyl);this.a=1-Math.exp(-2*Math.PI*c.lpHz/sr)}\n  process(_,out,par){const o=out[0][0];if(!this.on){o.fill(0);return true}\n    const c=this.c,n=c.cyl,sr=sampleRate,rpmT=par.rpm[0],thr=par.thr[0],load=.35+.65*thr,jit=c.jit*(1.3-thr);\n    for(let i=0;i<o.length;i++){this.r+=(rpmT-this.r)*.0008;const inc=this.r/60/sr/2;this.ph+=inc;if(this.ph>=1)this.ph-=1;\n      let ex=0,vib=0,ink=0;\n      for(let k=0;k<n;k++){let cp=this.ph+k/n;if(cp>=1)cp-=1;\n        if(cp<this.last[k])this.amp[k]=this.bias[k]*(1+(Math.random()-.5)*2*jit);this.last[k]=cp;const A=this.amp[k];\n        if(cp>=.5&&cp<.5+c.exl){const s=Math.sin(Math.PI*(cp-.5)/c.exl);ex+=s*s*A}\n        if(cp>=.25&&cp<.25+c.vl){const u=(cp-.25)/c.vl;vib+=Math.exp(-5*u)*Math.sin(2*Math.PI*u*c.vf)*A}\n        if(cp<.25)ink-=Math.sin(Math.PI*cp/.25)*A}\n      ex*=load;const x=ex+(Math.random()*2-1)*ex*c.turb*(.5+thr);\n      // exhaust pipe: open-end reflection with a little loss/lowpass in the loop\n      const b1=this.d1[this.i1];this.f1+=(b1-this.f1)*.45;const y1=x+c.r1*this.f1;this.d1[this.i1]=y1;if(++this.i1>=this.L1)this.i1=0;\n      // muffler chamber\n      const b2=this.d2[this.i2];this.f2+=(b2-this.f2)*.35;const y2=y1+c.r2*this.f2;this.d2[this.i2]=y2*.6;if(++this.i2>=this.L2)this.i2=0;\n      let s=c.gEx*y2+c.gVib*vib*load+c.gIn*ink*.3;\n      this.lp+=(s-this.lp)*this.a;const dc=this.lp-this.dcx+.995*this.dcy;this.dcx=this.lp;this.dcy=dc;const h2=dc-(this.hx||0)+.9975*(this.hy||0);this.hx=dc;this.hy=h2;\n      o[i]=Math.tanh(h2*c.drive)*c.vol}\n    return true}}\nregisterProcessor('eng-proc',EngProc);\n";
 function audWorklet(){const A=actx;if(!A.audioWorklet||AUD.wkTry)return;AUD.wkTry=true;let url;try{url=URL.createObjectURL(new Blob([ENG_WK],{type:'application/javascript'}))}catch(e){return}
@@ -1182,7 +1184,7 @@ function audNoise(dur,f,q,vol,dest,t0=0,type='bandpass'){const A=actx,s=A.create
 // horns per vehicle; the cycle has a bell
 function audHorn(kind,x,z){if(!AUD.ready)return;if(x!==undefined&&Math.hypot(x-P.x,z-P.z)>60)return;const d=audOut(x,z,AUD.sfx),lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=kind==='scooter'?2200:1600;lp.connect(d);
   if(kind==='cycle'){for(const t0 of[0,.22])for(const[f,v]of[[2093,.12],[3140,.06],[4190,.03]]){const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+t0;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+.55);o.connect(g);g.connect(d);o.start(t);o.stop(t+.6)}return}
-  const P2={car:[[415,494],.2,.16,2],amb:[[370,440],.24,.18,2],scooter:[[620,740],.13,.1,2],motorbike:[[330,392],.26,.22,1]}[kind]||[[415,494],.2,.16,2];
+  const P2={car:[[415,494],.2,.16,2],amb:[[370,440],.24,.18,2],scooter:[[620,740],.13,.1,2],motorbike:[[330,392],.26,.22,1],sport:[[360,430],.24,.2,1]}[kind]||[[415,494],.2,.16,2];
   for(let k=0;k<P2[3];k++)for(const f of P2[0]){audTone(f,P2[1],'triangle',P2[2]*.6,lp,k*(P2[1]+.07));audTone(f*1.003,P2[1],'sawtooth',P2[2]*.2,lp,k*(P2[1]+.07))}}
 function audImpact(x,z,s,metal=true){if(!AUD.ready||s<1.2)return;const d=audOut(x,z,AUD.sfx),v=Math.min(1,s/14);audTone(70,.18+v*.2,'sine',.5*v+.1,d,0,38);audNoise(.12+v*.25,metal?1800:600,metal?1.2:.6,.35*v+.05,d);
   if(metal&&s>5)for(const f of[523,739,1046])audTone(f*(1+Math.random()*.05),.25,'triangle',.04*v,d,.01,f*.97)}
@@ -1236,7 +1238,7 @@ function updAudio(dt){if(!actx||!AUD.on&&AUD.ready&&AUD.master.gain.value<.01)re
     const k=Math.floor((P.ph||0)/Math.PI-.5);if(onG&&!(P.ko!==0||P.gu>0)&&sp>.6&&moved&&AUD.legK!==undefined&&k!==AUD.legK){const v=cellAt(P.x,P.z);v===13?audSplash(sp>7?1:.7):audStep(isRoad(v)||v===8||P.y>.4,sp>7?.9:.65)}AUD.legK=k}else{AUD.fx=undefined;AUD.legK=undefined}
   try{audNature(dt)}catch(e){}
   // tyres, wind and surface rumble for your own vehicle
-  let scr=0,wind=0,rum=0;if(pc){const sp=Math.abs(pc.speed),side=Math.hypot(pc.kvx||0,pc.kvz||0);if(!pc.kind||pc.kind==='motorbike'||pc.kind==='scooter'){scr=clamp((side-2.5)/6,0,1);if(K.Space&&sp>7)scr=Math.max(scr,clamp((sp-7)/15,0,.9));if(Math.abs(pc.spin||0)>1.2)scr=Math.max(scr,.6)}
+  let scr=0,wind=0,rum=0;if(pc){const sp=Math.abs(pc.speed),side=Math.hypot(pc.kvx||0,pc.kvz||0);if(!pc.kind||pc.kind==='motorbike'||pc.kind==='sport'||pc.kind==='scooter'){scr=clamp((side-2.5)/6,0,1);if(K.Space&&sp>7)scr=Math.max(scr,clamp((sp-7)/15,0,.9));if(Math.abs(pc.spin||0)>1.2)scr=Math.max(scr,.6)}
     if((pc.y||0)>.3)scr=0;wind=clamp((sp-22.2)/18,0,1)*.6}// wind only above 80 km/h; no off-road rumble
   
   AUD.screech.g.gain.setTargetAtTime(scr*.1,t,.04);AUD.rumble.g.gain.setTargetAtTime(rum*.35,t,.08);
@@ -2220,22 +2222,49 @@ function arrive(p){if(p.cm&&p.cm.stage==='walk'){p.st='tocar';return}const T=p.t
 function updIncidents(dt){for(const I of INC)I.t-=dt;for(const p of peds)if((p.st==='fly'||p.st==='critical'||p.st==='dead')&&!p._inc){p._inc=true;incident(p.x,p.z)}else if(upright(p))p._inc=false}
 
 // ===================== two-wheelers: cycles, scooters and motorbikes =====================
-const BK={cycle:{hw:.3,hl:.9,mass:.12,cr:.7,vmax:4.6,acc:3.5,max:7.5,steer:2.6,name:'cycle'},scooter:{hw:.38,hl:.95,mass:.3,cr:.75,vmax:10,acc:8,max:15,steer:2.4,name:'scooter'},motorbike:{hw:.4,hl:1.05,mass:.45,cr:.8,vmax:13,acc:13,max:25,steer:2.2,name:'motorbike'}};
+const BK={cycle:{hw:.3,hl:.9,mass:.12,cr:.7,vmax:4.6,acc:3.5,max:7.5,steer:2.6,name:'cycle'},scooter:{hw:.38,hl:.95,mass:.3,cr:.75,vmax:10,acc:8,max:15,steer:2.4,name:'scooter'},motorbike:{hw:.4,hl:1.05,mass:.45,cr:.8,vmax:13,acc:13,max:25,steer:2.2,name:'motorbike'},sport:{hw:.42,hl:1.1,mass:.5,cr:.85,vmax:16,acc:18,max:36,steer:2.0,name:'streetfighter'}};
+const SPORTC=[[0x2fa36b,0xd23b2e,0xc9a227],[0x1f1f1f,0xf2c230,0xc9a227],[0xe07b28,0x222222,0x8a8f96]];
 function makeBike(x,z,h,kind,color,ridden){const K=BK[kind],g=new THREE.Group();const add=(w,hh,d,m,x,y,z,rx=0)=>{const mm=new THREE.Mesh(geo(w,hh,d),m);mm.position.set(x,y,z);mm.rotation.x=rx;mm.castShadow=true;g.add(mm);return mm};
   const body=M(color),dark=M(0x1b1b1b),steel=M(0x8a8f96),tyre=M(0x101010);const WH=[],wheel=(z,r,w)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,10),tyre);m.rotation.z=Math.PI/2;m.position.set(0,r,z);m.userData.y0=r;m.castShadow=true;g.add(m);WH.push(m);return m};
   if(kind==='cycle'){wheel(.58,.34,.06);wheel(-.58,.34,.06);add(.05,.05,1.0,body,0,.62,0,-.15);add(.05,.6,.05,body,0,.62,-.25,.25);add(.05,.55,.05,body,0,.62,.45,-.3);add(.22,.07,.3,dark,0,.95,-.3);add(.55,.04,.04,steel,0,1.0,.5)}
   else if(kind==='scooter'){wheel(.62,.22,.12);wheel(-.6,.22,.12);add(.46,.42,.85,body,0,.5,-.3);add(.36,.1,.8,dark,0,.48,.2);add(.42,.75,.18,body,0,.62,.6,-.15);add(.36,.12,.62,dark,0,.76,-.3);add(.62,.05,.05,steel,0,1.14,.66);add(.16,.1,.06,M(0xfff6c0),0,.98,.72)}
-  else{wheel(.68,.32,.14);wheel(-.66,.32,.14);add(.34,.32,.6,M(0x4a4a4a),0,.5,0);add(.4,.26,.55,body,0,.86,.2);add(.32,.12,.6,dark,0,.86,-.32);add(.1,.1,.7,steel,.22,.42,-.35);add(.06,.6,.06,steel,0,.78,.62,-.35);add(.7,.05,.05,steel,0,1.08,.62);add(.18,.14,.08,M(0xfff6c0),0,.98,.74)}
+  else if(kind==='motorbike'){// commuter: single-cylinder, slim where the rider's legs hang, feet on the pegs
+    const chrome=M(0xc8ccd0),eng=M(0x3a3a3a),rim=M(0xaaaaaa),hubW=(z,w)=>{const m=wheel(z,.32,w);const h=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,w+.02,10),rim);m.add(h)};hubW(.70,.12);hubW(-.66,.13);
+    add(.06,.72,.06,steel,.11,.66,.61,-.26);add(.06,.72,.06,steel,-.11,.66,.61,-.26);add(.3,.05,.12,steel,0,1.02,.5);add(.04,.14,.04,steel,.12,1.09,.46,.4);add(.04,.14,.04,steel,-.12,1.09,.46,.4);add(.72,.04,.04,dark,0,1.15,.42);
+    add(.02,.2,.02,steel,.28,1.25,.42);add(.02,.2,.02,steel,-.28,1.25,.42);add(.1,.06,.02,dark,.28,1.36,.42);add(.1,.06,.02,dark,-.28,1.36,.42);
+    add(.3,.24,.2,body,0,.96,.6);add(.2,.14,.02,M(0xfff6c0),0,.96,.71);add(.06,.04,.02,M(0xf2a623),.17,.96,.7);add(.06,.04,.02,M(0xf2a623),-.17,.96,.7);add(.18,.04,.4,body,0,.68,.68);
+    add(.07,.07,.74,steel,0,.8,.23,-.535);add(.04,.32,.1,steel,.17,.48,-.04);add(.04,.32,.1,steel,-.17,.48,-.04);
+    add(.3,.26,.38,eng,0,.42,.13);add(.32,.2,.26,chrome,0,.42,.13);add(.2,.26,.2,eng,0,.64,.26,.35);for(let i=0;i<4;i++)add(.26,.02,.24,steel,0,.56+i*.06,.25+i*.02,.35);
+    add(.38,.22,.48,body,0,.92,.18,.06);add(.02,.12,.18,dark,.2,.88,.06);add(.02,.12,.18,dark,-.2,.88,.06);
+    add(.08,.16,.38,body,0,.78,-.27);add(.16,.08,.38,dark,0,.9,-.27);add(.26,.16,.3,body,0,.78,-.6);add(.28,.08,.34,dark,0,.9,-.62);add(.3,.03,.22,steel,0,.97,-.72);
+    add(.16,.03,.4,body,0,.7,-.86,-.35);add(.14,.08,.04,M(0xc0392b),0,.84,-.8);add(.18,.12,.02,M(0xf2f2f2),0,.74,-.96);
+    add(.05,.05,.56,steel,.14,.34,-.36,-.07);add(.05,.05,.56,steel,-.14,.34,-.36,-.07);add(.06,.5,.06,chrome,.15,.58,-.58,.12);add(.06,.5,.06,chrome,-.15,.58,-.58,.12);
+    add(.04,.08,.34,dark,-.12,.4,-.55);add(.16,.04,.05,dark,.24,.37,-.17);add(.16,.04,.05,dark,-.24,.37,-.17);
+    add(.05,.05,.62,chrome,.14,.26,-.09);add(.05,.12,.05,chrome,.16,.31,-.42);add(.1,.1,.46,chrome,.19,.4,-.64,-.15)}
+  else{// streetfighter: naked engine, trellis rails, round lamp; legs hang past a slim waist
+    const pal=SPORTC.find(p=>p[0]===color)||pick(SPORTC);const bm=M(pal[0]),fr=M(pal[1]),fk=M(pal[2]),eng=M(0x3a3a3a),hubW=(z,w)=>{const m=wheel(z,.32,w);m.add(new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,w+.02,10),bm))};hubW(.70,.18);hubW(-.68,.2);
+    add(.06,.72,.06,fk,.13,.66,.61,-.26);add(.06,.72,.06,fk,-.13,.66,.61,-.26);add(.34,.05,.12,steel,0,1.02,.51);add(.04,.1,.04,steel,.1,1.07,.5);add(.04,.1,.04,steel,-.1,1.07,.5);add(.8,.04,.04,dark,0,1.12,.5);
+    add(.28,.06,.1,steel,0,.96,.56);{const hl=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.08,12),M(0xfff6c0));hl.rotation.x=Math.PI/2;hl.position.set(0,.96,.62);g.add(hl)}add(.2,.04,.42,bm,0,.68,.70);
+    add(.05,.05,.76,fr,.17,.79,.2,-.535);add(.05,.05,.76,fr,-.17,.79,.2,-.535);add(.04,.3,.1,fr,.17,.47,-.1);add(.04,.3,.1,fr,-.17,.47,-.1);
+    add(.36,.38,.46,eng,0,.52,.08);for(let i=0;i<4;i++)add(.4,.02,.42,steel,0,.38+i*.08,.08);add(.32,.26,.06,dark,0,.62,.34);add(.32,.12,.3,dark,0,.75,.03);
+    add(.44,.26,.5,bm,0,.9,.17,.08);add(.08,.16,.52,bm,0,.78,-.34);add(.16,.08,.52,dark,0,.9,-.34);add(.26,.1,.3,bm,0,.97,-.66,.3);add(.14,.12,.04,M(0xc0392b),0,.94,-.82);
+    add(.05,.05,.56,fr,.14,.34,-.38,-.07);add(.05,.05,.56,fr,-.14,.34,-.38,-.07);add(.07,.46,.07,fk,0,.58,-.42,-.15);
+    add(.06,.06,.56,steel,.14,.25,-.27);add(.06,.14,.06,steel,.17,.31,-.53);add(.12,.12,.42,steel,.2,.4,-.72,-.12)}
   scene.add(g);const c={g,x,z,h,y:0,vy:0,speed:0,type:'civ',kind,ai:null,driver:false,stuck:0,rev:0,wait:0,bar:null,hw:K.hw,hl:K.hl,mass:K.mass,cr:K.cr,vmax:K.vmax,wheels:WH,sw:WH.map(m=>[0,m.position.z])};g.position.set(x,0,z);g.rotation.y=h;cars.push(c);
   if(ridden){const look=randLook(rnd()<.8?'student':'prof');if(kind!=='cycle'&&rnd()<.7){look.wear='helmet';look.capC=pick([0x222222,0xd23b2e,0xf2f2f2,0x1e3a8a,0xf2c230])}seatRider(c,look)}return c}
-function seatRider(c,look){if(c.rider){c.g.remove(c.rider.g)}const r=makeChar(look);scene.remove(r.g);c.g.add(r.g);const s=look.h||1;r.g.scale.set(.82*s,.82*s,.82*s);r.g.position.set(0,c.kind==='cycle'?.32:.2,c.kind==='cycle'?-.25:-.3);
-  r.ll.rotation.x=r.rl.rotation.x=-1.25;r.la.rotation.x=r.ra.rotation.x=-1.25;c.rider=r;c.riderLook=look}
+const RIDE={motorbike:{hy:.96,hz:-.25,lean:.3,arm:-1.16},sport:{hy:.98,hz:-.3,lean:.5,arm:-1.37}},_XA=new THREE.Vector3(1,0,0),_DN=new THREE.Vector3(0,-1,0);
+function seatRider(c,look){if(c.rider){c.g.remove(c.rider.hip||c.rider.g)}const r=makeChar(look);scene.remove(r.g);const s=look.h||1;r.g.scale.set(.82*s,.82*s,.82*s);const RP=RIDE[c.kind];
+  if(RP){// sits on the seat leaning to the bars; straight legs hang down and a little out, feet on the pegs
+    const hip=new THREE.Group();hip.position.set(0,RP.hy,RP.hz);hip.rotation.x=RP.lean;c.g.add(hip);hip.add(r.g);r.g.position.set(0,-.75*.82*s,0);r.hip=hip;
+    r.la.rotation.x=r.ra.rotation.x=RP.arm;for(const[l,sg]of[[r.ll,-1],[r.rl,1]])l.quaternion.setFromUnitVectors(_DN,new THREE.Vector3(sg*.17,-1,.12).normalize().applyAxisAngle(_XA,-RP.lean))}
+  else{c.g.add(r.g);r.g.position.set(0,c.kind==='cycle'?.32:.2,c.kind==='cycle'?-.25:-.3);r.ll.rotation.x=r.rl.rotation.x=-1.25;r.la.rotation.x=r.ra.rotation.x=-1.25}
+  c.rider=r;c.riderLook=look}
 // a rider who was knocked off goes back to their own bike once they're up (and you're not standing over it), gets on and rides off
 function bikeBack(p){const c=p.bike;return!!c&&c.ownerPed===p&&!c.rider&&P.car!==c&&!(P.veh&&P.veh.c===c)&&!p.dead&&Math.hypot(c.x-p.x,c.z-p.z)<60}
 function remount(p){const c=p.bike;seatRider(c,p.ch.o);c.ownerPed=null;p.bike=null;c.speed=0;c.lean=0;c.kvx=c.kvz=c.spin=0;
   const s=nearEdge(c.x,c.z),e=RE[s.ei],d=s.dir[0]*Math.sin(c.h)+s.dir[1]*Math.cos(c.h)>=0?1:-1;setRoute(c,s.ei,d);c.ai.i=clamp(d>0?s.i+1:e.length-1-s.i,1,c.ai.pts.length-1);c.driver=true;
   p.gone=true;scene.remove(p.ch.g);if(p.bar)p.bar.bg.visible=p.bar.fg.visible=false}
-function unseat(c){if(c.rider){c.g.remove(c.rider.g);c.rider=null}}
+function unseat(c){if(c.rider){c.g.remove(c.rider.hip||c.rider.g);c.rider=null}}
 // a rider knocked off their bike becomes a person on the ground
 function ejectRider(c,vx,vz,sp){if(!c.rider)return null;const look=c.riderLook;unseat(c);const p=spawnPed(c.x,c.z,false);scene.remove(p.ch.g);p.ch=makeChar(look);p.bike=c;c.ownerPed=p;p.fy=0;launchBody(p,vx,vz,2+Math.min(6,sp*.3),-(2.5+sp*.25),false);hurt(p,6+sp*3.2,false);
   c.driver=false;c.ai=null;return p}
@@ -2244,10 +2273,10 @@ function bikeAnim(c,dt){const r=c.rider;if(!r)return;if(c.kind==='cycle'){c.ped=
   const turn=angDiff(c.h,c.hPrev??c.h)/Math.max(dt,1e-3);c.hPrev=c.h;c.lean=(c.lean||0)+((-clamp(turn*Math.abs(c.speed)*.06,-.5,.5))-(c.lean||0))*Math.min(1,6*dt)}
 // riders on the road and rows of parked bikes outside hostels and departments
 {const BCOL=[0xd23b2e,0x2f6fd0,0x222222,0xf2f2f2,0x2fa36b,0xf2c230,0x7a4fd0,0xe07b28];
- for(let k=0,tries=0;k<26&&tries<500;tries++){const kind=k<12?'cycle':k<20?'scooter':'motorbike';const ei=longE[rnd()*longE.length|0],e=RE[ei],d=rnd()<.5?1:-1,pts=lanePts(e,d,laneOff(e)+(e.k===5?1.8:1.1)),j=Math.max(1,rnd()*(pts.length-1)|0),a=pts[j-1],b=pts[j],x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+ for(let k=0,tries=0;k<26&&tries<500;tries++){const kind=k<12?'cycle':k<19?'scooter':k<23?'motorbike':'sport';const ei=longE[rnd()*longE.length|0],e=RE[ei],d=rnd()<.5?1:-1,pts=lanePts(e,d,laneOff(e)+(e.k===5?1.8:1.1)),j=Math.max(1,rnd()*(pts.length-1)|0),a=pts[j-1],b=pts[j],x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
    if(cars.some(o=>Math.hypot(o.x-x,o.z-z)<10)||NODES.some(nd=>Math.hypot(nd.x-x,nd.z-z)<nd.w/2+10))continue;k++;const c=makeBike(x,z,Math.atan2(b[0]-a[0],b[1]-a[1]),kind,pick(BCOL),true);setRoute(c,ei,d);c.ai.i=j;c.driver=true}
  let parked=0;const rows=[...HOSTELS.slice(0,14),...DEPS.slice(0,10)];for(const bi of rows){const D=DOORS.get(bi);if(!D)continue;const b=BLD[bi],ox=D.x-b.cx,oz=D.z-b.cz,ol=Math.hypot(ox,oz)||1,nx=ox/ol,nz=oz/ol,tx=-nz,tz=nx;
-   const n=3+(rnd()*3|0);if(parked>55)break;for(let i=0;i<n;i++){const x=D.x+tx*(2.2+i*1.05)+nx*.6,z=D.z+tz*(2.2+i*1.05)+nz*.6;if(solidAt(x,z,.5)||isRoad(cellAt(x,z)))continue;makeBike(x,z,Math.atan2(nx,nz)+R(-.2,.2),rnd()<.6?'cycle':'scooter',pick(BCOL),false);parked++}}}
+   const n=3+(rnd()*3|0);if(parked>55)break;for(let i=0;i<n;i++){const x=D.x+tx*(2.2+i*1.05)+nx*.6,z=D.z+tz*(2.2+i*1.05)+nz*.6;if(solidAt(x,z,.5)||isRoad(cellAt(x,z)))continue;makeBike(x,z,Math.atan2(nx,nz)+R(-.2,.2),(q=>q<.5?'cycle':q<.8?'scooter':q<.93?'motorbike':'sport')(rnd()),pick(BCOL),false);parked++}}}
 
 // ---- music drifting out of Gilly's at night
 let musT=0,musStep=0,musGain=null;

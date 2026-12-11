@@ -250,7 +250,7 @@ function inPoly(p,x,z){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){co
 const Q={x:0,z:0,d2:0};
 function closest(p,x,z){Q.d2=1e18;for(let i=0,j=p.length-1;i<p.length;j=i++){const[ax,az]=p[j],[bx,bz]=p[i],dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz||1e-9;const t=clamp(((x-ax)*dx+(z-az)*dz)/L,0,1),qx=ax+dx*t,qz=az+dz*t,d2=(x-qx)**2+(z-qz)**2;if(d2<Q.d2){Q.d2=d2;Q.x=qx;Q.z=qz}}return Q}
 const STEP=1.3;
-function groundAt(x,z,y,step=STEP,veh){let g=Math.max(0,rampH(x,z),veh?0:kerbH(x,z));if(g>y+step)g=0;nearS(x,z,s=>{if(!s.off&&(s.walk||s.h>2)&&s.h>g&&s.h<=y+step&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1&&inPoly(s.pts,x,z))g=s.h;return false});return g}
+function groundAt(x,z,y,step=STEP,veh){let g=Math.max(0,rampH(x,z),veh?0:kerbH(x,z));if(g>y+step)g=0;nearS(x,z,s=>{if(!s.off&&(s.walk||s.h>2)&&s.h<=y+step&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1&&inPoly(s.pts,x,z)){const t=!s.walk&&s.h>2?roofTop(x,z,s):s.h;if(t>g&&t<=y+step)g=t}return false});return g}
 function collide(o,r,y,step=STEP){let hit=false;nearS(o.x,o.z,s=>{if(s.off||y===undefined&&s.walk&&s.h<=1.3)return false;if(o.x<s.x0-r||o.x>s.x1+r||o.z<s.z0-r||o.z>s.z1+r)return false;if(y!==undefined&&(y>=s.h-.05||(s.walk&&s.h<=y+step)))return false;const q=closest(s.pts,o.x,o.z),ins=inPoly(s.pts,o.x,o.z);
   if(ins||q.d2<r*r){const d=Math.sqrt(q.d2)||1e-6;if(ins){o.x=q.x+(q.x-o.x)/d*r;o.z=q.z+(q.z-o.z)/d*r}else{o.x=q.x+(o.x-q.x)/d*r;o.z=q.z+(o.z-q.z)/d*r}hit=true}return false});
   for(const rp of RAMPS){const rh=rampH(o.x,o.z);if(rh<0||!inPoly(rp.pts,o.x,o.z))continue;if(y!==undefined&&rh<=y+step)continue;const q=closest(rp.pts,o.x,o.z),d=Math.sqrt(q.d2)||1e-6;o.x=q.x+(q.x-o.x)/d*r;o.z=q.z+(q.z-o.z)/d*r;hit=true}
@@ -2534,13 +2534,29 @@ const mg=$('map').getContext('2d');let bigMap=false;
 // ===================== the drone: an open-seat quadcopter you fly =====================
 // rotor thrust along the body's up axis, weight, air drag against the wind, a little ground cushion; an angle-mode
 // flight controller levels it and holds height when you let go; four sprung skids find whatever is under them
+// the drawn roofs (tiles, parapets, tanks) stand above the collision footprints, so surfaces are found on the meshes themselves
+var STATICM=null,SMGRID=null,RCACHE=new Map(),_rc=new THREE.Raycaster(),_ro=new THREE.Vector3(),_rd=new THREE.Vector3(0,-1,0);
+function staticMeshes(){if(SMGRID)return SMGRID;STATICM=[];SMGRID=new Map();const skip=new Set([DRONE.g,P.ch.g,...cars.map(c=>c.g),...peds.map(p=>p.ch.g)]);scene.updateMatrixWorld(true);
+  const visit=o=>{if(skip.has(o)||o.userData.dyn||!o.visible)return;if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&!(o.material&&o.material.transparent&&o.material.opacity<.6)){const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      if(b.max.y>1.5){const e={o,b};STATICM.push(e);for(let cx=Math.floor(b.min.x/40);cx<=Math.floor(b.max.x/40);cx++)for(let cz=Math.floor(b.min.z/40);cz<=Math.floor(b.max.z/40);cz++){const k=cx+','+cz;if(!SMGRID.has(k))SMGRID.set(k,[]);SMGRID.get(k).push(e)}}}
+    for(const c of o.children)visit(c)};for(const c of scene.children)visit(c);return SMGRID}
+function roofTop(x,z,s){const k=Math.round(x*2.5)+','+Math.round(z*2.5)+','+s.h;let v=RCACHE.get(k);if(v!==undefined)return v;
+  const G=staticMeshes(),L=G.get(Math.floor(x/40)+','+Math.floor(z/40))||[],y1=s.h+14,y0=s.h-1.5;let best=-1;_ro.set(x,y1,z);_rc.set(_ro,_rd);_rc.far=y1-y0;
+  for(const e of L){const b=e.b;if(x<b.min.x||x>b.max.x||z<b.min.z||z>b.max.z||b.max.y<y0||b.min.y>y1)continue;const h=_rc.intersectObject(e.o,false);if(h.length&&h[0].point.y>best)best=h[0].point.y}
+  v=best>=y0?Math.max(best,s.h-.6):s.h;if(RCACHE.size>60000)RCACHE.clear();RCACHE.set(k,v);return v}
+// walls stop the drone up to the real roof line at that edge; above the roof it is free to land
+function droneCollide(o,r,y){let hit=false;nearS(o.x,o.z,s=>{if(s.off||o.x<s.x0-r||o.x>s.x1+r||o.z<s.z0-r||o.z>s.z1+r)return false;if(y>=s.h+14)return false;const q=closest(s.pts,o.x,o.z),ins=inPoly(s.pts,o.x,o.z);if(!ins&&q.d2>=r*r)return false;
+    const d=Math.sqrt(q.d2)||1e-6;let top=s.h;if(s.h>2){if(ins)top=roofTop(o.x,o.z,s);else top=roofTop(q.x+(q.x-o.x)/d*.4,q.z+(q.z-o.z)/d*.4,s)}if(y>=top-.3)return false;
+    if(ins){o.x=q.x+(q.x-o.x)/d*r;o.z=q.z+(q.z-o.z)/d*r}else{o.x=q.x+(o.x-q.x)/d*r;o.z=q.z+(o.z-q.z)/d*r}hit=true;return false});
+  for(const rp of RAMPS){const rh=rampH(o.x,o.z);if(rh<0||!inPoly(rp.pts,o.x,o.z)||rh<=y+.3)continue;const q=closest(rp.pts,o.x,o.z),d=Math.sqrt(q.d2)||1e-6;o.x=q.x+(q.x-o.x)/d*r;o.z=q.z+(q.z-o.z)/d*r;hit=true}
+  if(o.x<GX0+4||o.x>GX1-4||o.z<GZ0+4||o.z>GZ1-4){o.x=clamp(o.x,GX0+4,GX1-4);o.z=clamp(o.z,GZ0+4,GZ1-4);hit=true}return hit}
 const WIND={x:0,z:0,s:0,a:0};
 function windUpd(t){const a=.7+.45*Math.sin(t/83),s=Math.max(0,2.2+1.2*Math.sin(t/37)+.9*Math.sin(t*1.3)*Math.sin(t*.29));WIND.a=a;WIND.s=s;WIND.x=Math.sin(a)*s;WIND.z=Math.cos(a)*s}
 const TGRID=new Map();for(const t of TREEREC){const k=Math.floor(t.x/12)+','+Math.floor(t.z/12);if(!TGRID.has(k))TGRID.set(k,[]);TGRID.get(k).push(t)}
 function treesNear(x,z,f){const cx=Math.floor(x/12),cz=Math.floor(z/12);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=TGRID.get((cx+i)+','+(cz+j));if(a)for(const t of a)if(!t.sol.off)f(t)}}
 // the highest surface at (x,z) that something at height y could be resting on: ground, kerbs, ramps, any roof or wall top, a car or bus roof, a tree's crown
 function droneSurf(x,z,y){let g=Math.max(0,rampH(x,z),kerbH(x,z));const lim=y+.7;
-  nearS(x,z,s=>{if(!s.off&&s.h>g&&s.h<=lim&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1&&inPoly(s.pts,x,z))g=s.h;return false});
+  nearS(x,z,s=>{if(!s.off&&s.h<=lim&&x>=s.x0&&x<=s.x1&&z>=s.z0&&z<=s.z1&&inPoly(s.pts,x,z)){const t=s.h>2?roofTop(x,z,s):s.h;if(t>g&&t<=lim)g=t}return false});
   const ct=carTopAt(x,z,y,.7);if(ct.h>g)g=ct.h;
   treesNear(x,z,t=>{const s=t.sol.h/5,dx=Math.abs(x-t.x),dz=Math.abs(z-t.z);if(dx<2.5*s&&dz<2.5*s&&8.5*s<=lim&&8.5*s>g)g=8.5*s;if(dx<1.5*s&&dz<1.5*s&&10.5*s<=lim&&10.5*s>g)g=10.5*s});return g}
 function droneTrees(o,r,yb,yt){let hit=false;treesNear(o.x,o.z,t=>{const s=t.sol.h/5;for(const[hw,y0,y1]of[[2.5*s,4.5*s,8.5*s],[1.5*s,8.5*s,10.5*s]]){if(yt<y0||yb>y1-.05)continue;const dx=o.x-t.x,dz=o.z-t.z,ex=hw+r-Math.abs(dx),ez=hw+r-Math.abs(dz);
@@ -2592,7 +2608,7 @@ function droneUpdate(dt,now){const D=DRONE,G=11;windUpd(now/1000);if(AIRF.sockG)
     D.vx+=ax*h;D.vy+=ay*h;D.vz+=az*h;D.x+=D.vx*h;D.y+=D.vy*h;D.z+=D.vz*h;D.p+=D.wp*h;D.r+=D.wr*h;if(D.dead){D.p=clamp(D.p,-.6,.6);D.r=clamp(D.r,-.6,.6)}contact=Math.max(contact,c)}
   if(D.y>120){D.y=120;D.vy=Math.min(D.vy,0)}
   // walls, trunks and crowns: bounce off; hit them hard and it goes down
-  {const o={x:D.x,z:D.z};const hit=collide(o,1.5,D.y+.1,.3)|droneTrees(o,1.5,D.y,D.y+1.1);if(hit){const nx=o.x-D.x,nz=o.z-D.z,l=Math.hypot(nx,nz);if(l>1e-4){const ux=nx/l,uz=nz/l,vn=D.vx*ux+D.vz*uz;if(vn<0){const imp=-vn;D.vx-=1.3*vn*ux;D.vz-=1.3*vn*uz;D.wr+=(rnd()-.5)*imp*.5;D.wp+=(rnd()-.5)*imp*.5;
+  {const o={x:D.x,z:D.z};const hit=droneCollide(o,1.5,D.y+.1)|droneTrees(o,1.5,D.y,D.y+1.1);if(hit){const nx=o.x-D.x,nz=o.z-D.z,l=Math.hypot(nx,nz);if(l>1e-4){const ux=nx/l,uz=nz/l,vn=D.vx*ux+D.vz*uz;if(vn<0){const imp=-vn;D.vx-=1.3*vn*ux;D.vz-=1.3*vn*uz;D.wr+=(rnd()-.5)*imp*.5;D.wp+=(rnd()-.5)*imp*.5;
     if(imp>2)audImpact(D.x,D.z,imp,true);if(imp>7.5)droneCrash(D,imp)}}D.x=o.x;D.z=o.z}}
   // people in the way at head height get knocked over
   if(D.y<1.9&&Math.hypot(D.vx,D.vz)>3)for(const p of peds){if(!upright(p))continue;if(Math.abs(p.x-D.x)<1.4&&Math.abs(p.z-D.z)<1.4){knock(p,false);D.vx*=.6;D.vz*=.6;if(me)addWanted(1);break}}
@@ -2836,9 +2852,9 @@ function staticBatch(){scene.updateMatrixWorld(true);
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(Pp,3));geo.setAttribute('normal',new THREE.BufferAttribute(Nn,3));geo.setAttribute('uv',new THREE.BufferAttribute(Uu,2));geo.setIndex(new THREE.BufferAttribute(Ii,1));geo.computeBoundingSphere();
     const m=new THREE.Mesh(geo,b.m);m.castShadow=b.cs;m.receiveShadow=b.rs;m.renderOrder=b.ro;m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);made++}
   return[merged,made]}
-const BATCH=staticBatch();
+const BATCH=staticBatch();SMGRID=null;RCACHE.clear();
 requestAnimationFrame(frame);
-window.__game={DRONE,droneReset,droneSurf,droneUpdate,WIND,AIRF,inAirf,K,toggleCar,RAMPS,rampH,ITEMS,gearKey,equip,swing,WD,secs,carDetail,AMB,makeAmbulance,makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={RAYC:THREE.Raycaster,V3:THREE.Vector3,nearSolid:nearS,inPoly,DRONE,droneReset,droneSurf,droneUpdate,WIND,AIRF,inAirf,K,toggleCar,RAMPS,rampH,ITEMS,gearKey,equip,swing,WD,secs,carDetail,AMB,makeAmbulance,makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

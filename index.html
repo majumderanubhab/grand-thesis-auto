@@ -1519,8 +1519,8 @@ function copUpdate(dt,q){{const me=P.mode==='car'&&P.car?P.car:P;P.mvx=P.lmx===u
 setupAmbulances();setupSecurity();
 // ===================== sports gear at the Gymkhana: two cricket bats and two hockey sticks you can pick up (G), swing (J / click) or throw (G again).
 // Each is one object with a home: taken, dropped or thrown, it stays where it is; an arrest (or waking up in hospital) sends everything you carry back home.
-const GEAR={bat:{name:'cricket bat',reach:2.4,cool:.62,hitAt:.24,dmg:[24,34],push:6.8,up:3.8,tum:-6.2,life:25,col:'#e0a040'},
-            stick:{name:'hockey stick',reach:2.9,cool:.42,hitAt:.17,dmg:[14,22],push:5,up:3,tum:-5,life:25,col:'#3a7ae0'}};
+const GEAR={bat:{name:'cricket bat',reach:2.4,cool:.6,hitAt:.26,dmg:[24,34],push:6.8,up:3.8,tum:-6.2,life:25,col:'#e0a040'},
+            stick:{name:'hockey stick',reach:2.9,cool:.45,hitAt:.22,dmg:[14,22],push:5,up:3,tum:-5,life:25,col:'#3a7ae0'}};
 const ITEMS=[];P.inv={bat:null,stick:null};P.eq=null;P.swing=0;
 function gearMesh(kind){const g=new THREE.Group(),add=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(geo(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
   if(kind==='bat'){const w=M(0xe2c690),t=M(0x2d2d2d);add(.12,.58,.05,0,-.36,0,w);add(.1,.5,.03,0,-.37,-.03,M(0xcdb07a));add(.04,.3,.04,0,.08,0,w);add(.055,.2,.055,0,.1,0,t)}
@@ -1552,7 +1552,7 @@ function swing(){if(P.swing>0||P.mode!=='foot'||P.arrest||P.ko!==0||P.gu>0)retur
 function swingHit(){const k=P.eq,G=GEAR[k],it=P.inv[k];if(!it)return;const fx=Math.sin(P.h),fz=Math.cos(P.h);let n=0;
   for(const p of peds){if(p.st==='fly'||p.st==='dead'||p.st==='getup'||p.st==='carried'||p.st==='hospital'||p.st==='incar'||!p.ch.g.visible)continue;const dx=p.x-P.x,dz=p.z-P.z,d=Math.hypot(dx,dz)||1;if(d>G.reach||(dx*fx+dz*fz)/d<.3)continue;
     if(p.st==='down'||p.st==='critical'){hurt(p,R(G.dmg[0],G.dmg[1])*.8,true);p.t=Math.max(p.t||0,3);if(p.dead)p.st='dead';else if(p.hp<p.mx*.35)p.st='critical'}
-    else{const guard=p.cop||p.role==='guard';if(guard)copAngry(p);p.fy=0;launchBody(p,dx/d*G.push,dz/d*G.push,G.up,G.tum,false);hurt(p,R(G.dmg[0],G.dmg[1]),true);addWanted(guard?2:1)}
+    else{const guard=p.cop||p.role==='guard';if(guard)copAngry(p);p.fy=0;if(k==='stick')launchBody(p,dx/d*1.4,dz/d*1.4,1.8,-7.5,false);else launchBody(p,dx/d*G.push,dz/d*G.push,G.up,G.tum,false);hurt(p,R(G.dmg[0],G.dmg[1]),true);addWanted(guard?2:1)}
     n++;if(n>=2)break}
   // riders get knocked off their bikes
   for(const c of cars){if(!c.kind||!c.rider||c===P.car)continue;const dx=c.x-P.x,dz=c.z-P.z,d=Math.hypot(dx,dz)||1;if(d>G.reach+.4||(dx*fx+dz*fz)/d<.3)continue;try{ejectRider(c,dx/d*G.push,dz/d*G.push,Math.abs(c.speed)+3)}catch(e){}addWanted(1);n++;break}
@@ -1567,11 +1567,18 @@ function gearUpdate(dt,q){const now=performance.now()/1000;
       if(!it.hitP)for(const p of peds){if(!upright(p)||!p.ch.g.visible||p.st==='incar')continue;const d=Math.hypot(p.x-it.x,p.z-it.z);if(d<.8&&it.y<2.1){it.hitP=p;const s=Math.hypot(it.vx,it.vz)||1;const guard=p.cop||p.role==='guard';if(guard)copAngry(p);p.fy=0;launchBody(p,it.vx/s*4,it.vz/s*4,2.6,-5,false);hurt(p,R(14,22),true);addWanted(guard?2:1);it.vx*=-.2;it.vz*=-.2;beep(70,.2,'square',.08);break}}
       if(solidAt(it.x,it.z,it.y,.3)&&it.y<3){it.vx*=-.25;it.vz*=-.25}
       if(it.y<=.06){gearLie(it,it.x,it.z,Math.atan2(it.vx,it.vz)+1.3)}}}
-  // the swing animation and the moment of contact
-  if(P.swing>0){const G=GEAR[P.eq]||GEAR.bat;P.swing-=dt;P.swT+=dt;const k=Math.min(1,P.swT/G.cool),ra=P.ch.ra;
-    if(P.swT<G.hitAt){const u=P.swT/G.hitAt;ra.rotation.x=-1.2-u*1.6;ra.rotation.z=-u*.6}else{const u=Math.min(1,(P.swT-G.hitAt)/(G.cool-G.hitAt));ra.rotation.x=-2.8+u*2.6;ra.rotation.z=-.6+u*1.1;P.ch.la.rotation.x=-.6}
-    if(!P.swHit&&P.swT>=G.hitAt){P.swHit=true;swingHit()}}
-  else if(P.eq&&P.mode==='foot'&&!P.arrest)P.ch.ra.rotation.x=Math.min(P.ch.ra.rotation.x,-.35);
+  // one-handed swings: keyframes of [time, arm yaw, arm pitch, item tilt, torso twist, torso lean, left leg, left arm out]
+  // the arm turns in yaw-then-pitch order, so a raised arm sweeps flat across the front
+  const ch=P.ch,ra=ch.ra,it0=P.eq&&P.inv[P.eq];ra.rotation.order='YXZ';
+  const KEYS={bat:[[0,0,-.3,-.75,0,0,0,0],[.2,1.9,-1.45,-.08,.6,0,0,0],[.26,.15,-1.5,0,0,0,-.45,.5],[.32,-1.0,-1.4,0,-.5,0,-.5,.7],[.46,-1.35,-1.2,-.2,-.4,0,-.3,.4],[.6,0,-.3,-.75,0,0,0,0]],
+              stick:[[0,0,-.5,-.5,0,.25,0,0],[.15,1.3,-.6,-.3,.35,.35,0,-.3],[.21,.1,-.4,-.35,0,.4,-.3,-.8],[.27,-1.1,-.35,-.4,-.35,.4,-.35,-1.0],[.37,-1.3,-.4,-.45,-.3,.3,-.2,-.6],[.45,0,-.5,-.5,0,.25,0,0]]};
+  const pose=(K,t)=>{let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],u=clamp((t-a[0])/(b[0]-a[0]),0,1),s=u*u*(3-2*u);return a.map((v,j)=>v+(b[j]-v)*s)};
+  if(P.swing>0&&it0){const G=GEAR[P.eq];P.swing-=dt;P.swT+=dt;const f=pose(KEYS[P.eq],Math.min(P.swT,G.cool));
+    ra.rotation.set(f[2],f[1],0);it0.m.rotation.x=f[3];ch.b.rotation.y=f[4];ch.b.rotation.x=f[5];ch.ll.rotation.x=f[6];ch.la.rotation.z=-f[7];ch.la.rotation.x=f[7]*.6;
+    if(!P.swHit&&P.swT>=G.hitAt){P.swHit=true;swingHit()}
+    if(P.swing<=0){ra.rotation.y=0;ch.b.rotation.y=0}}
+  else{ra.rotation.y=0;if(ch.b)ch.b.rotation.y=0;
+    if(it0&&P.mode==='foot'&&!P.arrest){const f=KEYS[P.eq][0];ra.rotation.x=P.eq==='bat'?Math.min(ra.rotation.x*.4+f[2],-.15):f[2]+ra.rotation.x*.25;it0.m.rotation.x=f[3];if(P.eq==='stick')ch.b.rotation.x=f[5]}}
   for(const kk in P.inv){const it=P.inv[kk];if(it)it.m.visible=P.eq===kk&&P.mode==='foot'}
   // a small note of what you hold
   const el=$('gear');if(el){const it=P.eq&&P.inv[P.eq];el.textContent=it?GEAR[P.eq].name+'  '+'▮'.repeat(Math.max(0,Math.ceil((GEAR[P.eq].life-it.hits)/5)))+(P.inv.bat&&P.inv.stick?'   (1 bat · 2 stick · ` fists)':''):'';el.style.display=it?'block':'none'}}

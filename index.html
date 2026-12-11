@@ -926,7 +926,7 @@ function makeCar(x,z,h,color,sec,model){if(model)return makeModelCar(x,z,h,model
 const SEAT={x:-.42,y:.18,z:-.12,s:.72};
 function seatPose(ch,hands=true){resetPose(ch);ch.ll.rotation.x=ch.rl.rotation.x=-1.45;ch.la.rotation.x=ch.ra.rotation.x=hands?-1.15:-.3}
 function carDetail(){const cx=camera.position.x,cz=camera.position.z;for(const c of cars){if(c.kind||!c.hi)continue;const near=Math.abs(c.x-cx)<70&&Math.abs(c.z-cz)<70;if(c.hi.visible!==near){c.hi.visible=near;c.lo.visible=!near}
-    const showDrv=near&&c.driver&&c!==P.car&&!(P.veh&&P.veh.c===c&&P.veh.pulled);if(showDrv&&!c.drv){c.drvLook=c.drvLook||randLook(c.type==='sec'?'guard':'student');c.drv=makeChar(c.drvLook);scene.remove(c.drv.g);c.hi.add(c.drv.g);{const S=seatOf(c);c.drv.g.position.set(S.x,S.y,S.z);c.drv.g.scale.setScalar(S.s)}seatPose(c.drv);if(c.drv.lathi)c.drv.lathi.visible=false}
+    const showDrv=near&&(c.driver||c.crewIn)&&c!==P.car&&!(P.veh&&P.veh.c===c&&P.veh.pulled);if(showDrv&&!c.drv){c.drvLook=c.drvLook||randLook(c.type==='sec'?'guard':c.type==='amb'?'prof':'student');c.drv=makeChar(c.drvLook);scene.remove(c.drv.g);c.hi.add(c.drv.g);{const S=seatOf(c);c.drv.g.position.set(S.x,S.y,S.z);c.drv.g.scale.setScalar(S.s)}seatPose(c.drv);if(c.drv.lathi)c.drv.lathi.visible=false}
     if(c.drv)c.drv.g.visible=showDrv}}
 function setRoute(c,ei,d){const e=RE[ei];c.ai={pts:lanePts(e,d,laneOff(e)+(c.kind?(e.k===5?1.8:1.1):0)),i:0,node:d>0?e.b:e.a,from:ei}}
 function nextRoute(c){const nd=NODES[c.ai.node];let opts=nd.adj.filter(o=>o.e!==c.ai.from);if(!opts.length)opts=nd.adj;const o=opts[rnd()*opts.length|0];setRoute(c,o.e,o.d)}
@@ -1276,7 +1276,7 @@ function toggleCar(){if(P.arrest||P.ko!==0||P.gu>0||P.veh)return;if(P.mode==='fo
     const e1=(lz>=0?1:-1)*(hl+.9);const W=tryEnd(e1)||tryEnd(-e1);if(W)path.push(...W)}path.push(D);
   let plen=0;for(let k=1;k<path.length;k++)plen+=Math.hypot(path[k][0]-path[k-1][0],path[k][1]-path[k-1][1]);
   const walk=Math.min(3,Math.max(.15,plen/4.5));
-  P.veh={k:c.kind?'mount':'in',c,t:0,side,walk,path,plen,dur:walk+(c.kind?.55:.9),from:[P.x,P.z],D,S:c.kind?[c.x,c.z]:L2W(c,seatOf(c).x*(side<0?1:-1),seatOf(c).z),pulled:false}}
+  c.playerUsed=true;P.veh={k:c.kind?'mount':'in',c,t:0,side,walk,path,plen,dur:walk+(c.kind?.55:.9),from:[P.x,P.z],D,S:c.kind?[c.x,c.z]:L2W(c,seatOf(c).x*(side<0?1:-1),seatOf(c).z),pulled:false}}
 function vehStep(dt){const V=P.veh,c=V.c,ch=P.ch,e=t=>t*t*(3-2*t);V.t+=dt;const T=V.t;resetPose(ch);ch.g.rotation.x=0;ch.g.rotation.z=0;
   const door=c.door,face=Math.atan2(Math.cos(c.h)*(-V.side||1),-Math.sin(c.h)*(-V.side||1)),useDoor=door&&V.side===-1;
   if(V.k==='in'||V.k==='mount'){
@@ -1391,6 +1391,7 @@ function dispatch(){
       let base;if(a.st==='idle')base=Math.hypot(DEPOT.x-p.x,DEPOT.z-p.z);else{base=Math.hypot(a.car.x-p.x,a.car.z-p.z);for(const j of a.jobs)base=Math.min(base,Math.hypot(j.x-p.x,j.z-p.z));base+=140*a.jobs.length}if(base<bc){bc=base;best=a}}
     if(!best)break;best.jobs.push(p);p.ambBy=best;if(best.st==='idle'||best.st==='return')routeAmb(best)}}
 function updAmbulances(dt,now,q){dispT-=dt;if(dispT<=0){dispatch();dispT=.5}
+  for(const a of AMB){const c=a.car;if(a.st==='idle')c.playerUsed=false;c.crewIn=a.st!=='idle'&&!c.playerUsed}
   // an ambulance with room that passes a casualty stops for them, whoever was assigned
   for(const a of AMB){if((a.st!=='out'&&a.st!=='return')||ambFree(a)<=0&&!a.jobs.length)continue;const c=a.car;for(const p of peds){if(p.st!=='critical'&&p.st!=='dead')continue;if(Math.abs(p.x-c.x)>14||Math.abs(p.z-c.z)>14||Math.hypot(p.x-c.x,p.z-c.z)>12)continue;
     if(p.ambBy===a){a.target=p;a.st='load';a.t=2.4;c.speed=0;break}if(a.jobs.length+a.load.length>=AMB_CAP)continue;if(p.ambBy){const o=p.ambBy;o.jobs=o.jobs.filter(j=>j!==p);if(o.st==='out'&&o.target===p)routeAmb(o)}p.ambBy=a;a.jobs.push(p);a.target=p;a.st='load';a.t=2.4;c.speed=0;break}}
@@ -1426,7 +1427,7 @@ function updSecurity(dt,now,q){const want=Math.min(4,P.wanted);secSpawnT-=dt;
     if(best){best.st='chase';best.car.route=null;best.car.man=null;best.rt=0;secs.push(best.car)}secSpawnT=2}
   if(chasing.length>want){chasing.sort((a,b)=>Math.hypot(b.car.x-q.x,b.car.z-q.z)-Math.hypot(a.car.x-q.x,a.car.z-q.z));const s=chasing[0];s.st='return';secs.splice(secs.indexOf(s.car),1);
     const A=approachOf(s.bay);s.car.route={pts:planRoute(s.car.x,s.car.z,A[0],A[1]),i:0};s.car.route.pts.push(A);s.A=A}
-  for(const s of SEC){const c=s.car;if(!c){s.t-=dt;if(s.t<=0&&Math.hypot(s.post.x-q.x,s.post.z-q.z)>70){s.car=makeCar(s.post.x,s.post.z,s.post.h,0,true);secPark(s)}continue}
+  for(const s of SEC){const c=s.car;if(c){if(s.st==='parked')c.playerUsed=false;c.crewIn=s.st!=='parked'&&!c.playerUsed&&!(c.crew&&c.crew.length)}if(!c){s.t-=dt;if(s.t<=0&&Math.hypot(s.post.x-q.x,s.post.z-q.z)>70){s.car=makeCar(s.post.x,s.post.z,s.post.h,0,true);secPark(s)}continue}
     if(s.st==='parked'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(Math.abs(c.speed)>.1||c.kvx||c.spin)moveCar(c,dt);continue}
     if(s.st==='return'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(c.crew&&c.crew.length){c.crew=c.crew.filter(o=>!o.gone&&o.cop);c.speed=0;continue}const A=s.A||approachOf(s.bay);
       // wedged somewhere for a long while: once nobody is watching, it is simply back at its post
@@ -2560,7 +2561,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={makeAmbulance,makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={carDetail,AMB,makeAmbulance,makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

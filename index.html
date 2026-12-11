@@ -1365,8 +1365,11 @@ function follow(c,dt,q,vmax,siren){const r=c.route;if(c.stuck>1.5&&!(c.backT>0))
 // --- ambulance service: 4 ambulances x 6 places at the Health Centre
 const AMB_CAP=6,AMB=[];let DEPOT=null;
 function makeAmbulance(x,z,h){const c=makeCar(x,z,h,0xf6f6f2,false);c.type='amb';const add=(w,hh,d,x,y,z,m)=>{const mm=new THREE.Mesh(geo(w,hh,d),m);mm.position.set(x,y,z);mm.castShadow=true;c.g.add(mm);return mm};
-  add(1.86,.85,2.9,0,1.55,-.55,M(0xf6f6f2));add(1.95,.22,4.26,0,.98,0,M(0xd11f2a));add(.95,.06,.3,0,2.0,-.55,M(0xd11f2a));add(.3,.06,.95,0,2.0,-.55,M(0xd11f2a));
-  for(const s of[-1,1]){add(.06,.55,.18,s*.96,1.55,-.55,M(0xd11f2a));add(.06,.18,.55,s*.96,1.55,-.55,M(0xd11f2a))}
+  // the patient box sits behind the driver's door, so the door opens onto the cab; the red stripe is in three pieces, the middle one on the door
+  const RED=M(0xd11f2a);add(1.86,.85,1.6,0,1.55,-1.2,M(0xf6f6f2));add(1.95,.22,1.33,0,.98,1.465,RED);add(1.95,.22,1.73,0,.98,-1.265,RED);add(.08,.22,1.2,.955,.98,.2,RED);
+  if(c.door){const st=new THREE.Mesh(geo(.02,.22,1.2),RED);st.position.set(-.05,.98,-.6);c.door.add(st)}
+  add(.95,.06,.3,0,2.0,-1.2,RED);add(.3,.06,.95,0,2.0,-1.2,RED);
+  for(const s of[-1,1]){add(.06,.55,.18,s*.96,1.55,-1.2,RED);add(.06,.18,.55,s*.96,1.55,-1.2,RED)}
   c.amb=[new THREE.MeshLambertMaterial({color:0xff2222}),new THREE.MeshLambertMaterial({color:0xffffff})];add(.55,.18,.3,-.35,2.05,.8,c.amb[0]);add(.55,.18,.3,.35,2.05,.8,c.amb[1]);return c}
 function setupAmbulances(){const hc=byN(129);const sp=hc?spot(129):{x:0,z:0};DEPOT={x:sp.x,z:sp.z,name:'Health Centre'};
   let row=perpRow(sp.x,sp.z,4,'amb',75,(cx,cz,nx,nz)=>{const d=Math.hypot(cx-sp.x,cz-sp.z);return hc&&((hc.cx-cx)*nx+(hc.cz-cz)*nz)<0?d+30:d},'yel');
@@ -2557,7 +2560,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={makeAmbulance,makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

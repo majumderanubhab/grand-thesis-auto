@@ -2516,7 +2516,7 @@ const mg=$('map').getContext('2d');let bigMap=false;
  NIGHTFX.push(n=>{LIT.emissive.setHex(n>.35?0xffcf6a:0x222222)});
  // windsock: striped sock on a pole, swings round to the wind and droops when it drops
  {const [wx,wz]=A.sock;pb(.16,7,.16,M(0x8a8f96),wx,3.5,wz,true);addPoly([[wx-.2,wz-.2],[wx+.2,wz-.2],[wx+.2,wz+.2],[wx-.2,wz+.2]],7);
-  const sg=new THREE.Group();sg.position.set(wx,6.8,wz);scene.add(sg);const hinge=new THREE.Group();sg.add(hinge);const OR=M(0xf07a24);
+  const sg=new THREE.Group();sg.userData.dyn=true;sg.position.set(wx,6.8,wz);scene.add(sg);const hinge=new THREE.Group();sg.add(hinge);const OR=M(0xf07a24);
   for(let i=0;i<4;i++){const r0=.42-i*.06,r1=r0-.06,c=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,.6,10,1,true),i%2?WHT:OR);c.material.side=THREE.DoubleSide;c.rotation.x=Math.PI/2;c.position.z=.3+i*.6;c.castShadow=true;hinge.add(c)}
   A.sockG=sg;A.sockH=hinge}
  // drone shed: stone walls, concrete bands, a roller shutter facing the airstrip and a flat roof you can land on
@@ -2556,7 +2556,7 @@ const DRONE=(()=>{const g=new THREE.Group(),inner=new THREE.Group();inner.positi
     const disc=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.01,20),new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:0,depthWrite:false}));rg.add(disc);rotors.push({g:rg,d:sx*sz,disc})}
   b(.08,.06,.04,new THREE.MeshLambertMaterial({color:0xfff6c0,emissive:0x666644}),0,.6,.51);
   for(const[x,c]of[[.9,0xff3333],[-.9,0x33ff66]]){const m=new THREE.MeshLambertMaterial({color:c,emissive:0});b(.06,.06,.04,m,x,.62,-1.21);NAV.push(m)}
-  scene.add(g);return{g,rotors,NAV,fly:true,seat:{x:0,y:.12,z:-.12,s:.8},hl:1.2,hw:1.2,x:0,y:0,z:0,h:0,speed:0,vx:0,vy:0,vz:0,p:0,r:0,wp:0,wr:0,wy:0,spin:0,on:false,dead:false,grounded:true,air:0,thr:0,agl:0,away:0,deadT:0}})();
+  g.userData.dyn=true;scene.add(g);return{g,rotors,NAV,fly:true,seat:{x:0,y:.12,z:-.12,s:.8},hl:1.2,hw:1.2,x:0,y:0,z:0,h:0,speed:0,vx:0,vy:0,vz:0,p:0,r:0,wp:0,wr:0,wy:0,spin:0,on:false,dead:false,grounded:true,air:0,thr:0,agl:0,away:0,deadT:0}})();
 const DSK=[[.5,.85],[-.5,.85],[.5,-.85],[-.5,-.85]];
 function droneReset(){const D=DRONE;Object.assign(D,{x:AIRF.hx,z:AIRF.hz,y:0,vx:0,vy:0,vz:0,h:Math.PI/2,p:0,r:0,wp:0,wr:0,wy:0,spin:0,on:false,dead:false,grounded:true,air:0,away:0,deadT:0,speed:0});D.g.position.set(D.x,D.y,D.z);D.g.rotation.set(0,D.h,0)}
 droneReset();

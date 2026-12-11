@@ -926,7 +926,9 @@ function makeCar(x,z,h,color,sec,model){if(model)return makeModelCar(x,z,h,model
 const SEAT={x:-.42,y:.18,z:-.12,s:.72};
 function seatPose(ch,hands=true){resetPose(ch);ch.ll.rotation.x=ch.rl.rotation.x=-1.45;ch.la.rotation.x=ch.ra.rotation.x=hands?-1.15:-.3}
 function carDetail(){const cx=camera.position.x,cz=camera.position.z;for(const c of cars){if(c.kind||!c.hi)continue;const near=Math.abs(c.x-cx)<70&&Math.abs(c.z-cz)<70;if(c.hi.visible!==near){c.hi.visible=near;c.lo.visible=!near}
-    const showDrv=near&&(c.driver||c.crewIn)&&c!==P.car&&!(P.veh&&P.veh.c===c&&P.veh.pulled);if(showDrv&&!c.drv){c.drvLook=c.drvLook||randLook(c.type==='sec'?'guard':c.type==='amb'?'prof':'student');c.drv=makeChar(c.drvLook);scene.remove(c.drv.g);c.hi.add(c.drv.g);{const S=seatOf(c);c.drv.g.position.set(S.x,S.y,S.z);c.drv.g.scale.setScalar(S.s)}seatPose(c.drv);if(c.drv.lathi)c.drv.lathi.visible=false}
+    const showDrv=near&&(c.driver||c.crewIn)&&c!==P.car&&!(P.veh&&P.veh.c===c&&P.veh.pulled);if(c.crewLook0&&c.drv&&c.drvLook!==c.crewLook0){c.hi.remove(c.drv.g);c.drv=null}if(c.crewLook0)c.drvLook=c.crewLook0;
+    {const wp=near&&c.crewIn&&!!c.crewLook1&&c!==P.car;if(c.pas&&(!wp||c.pasLook!==c.crewLook1)){c.hi.remove(c.pas.g);c.pas=null}if(wp&&!c.pas){c.pasLook=c.crewLook1;c.pas=makeChar(c.pasLook);scene.remove(c.pas.g);c.hi.add(c.pas.g);const S=seatOf(c);c.pas.g.position.set(-S.x,S.y,S.z);c.pas.g.scale.setScalar(S.s);seatPose(c.pas,false);if(c.pas.lathi)c.pas.lathi.visible=false}}
+    if(showDrv&&!c.drv){c.drvLook=c.drvLook||randLook(c.type==='sec'?'guard':c.type==='amb'?'prof':'student');c.drv=makeChar(c.drvLook);scene.remove(c.drv.g);c.hi.add(c.drv.g);{const S=seatOf(c);c.drv.g.position.set(S.x,S.y,S.z);c.drv.g.scale.setScalar(S.s)}seatPose(c.drv);if(c.drv.lathi)c.drv.lathi.visible=false}
     if(c.drv)c.drv.g.visible=showDrv}}
 function setRoute(c,ei,d){const e=RE[ei];c.ai={pts:lanePts(e,d,laneOff(e)+(c.kind?(e.k===5?1.8:1.1):0)),i:0,node:d>0?e.b:e.a,from:ei}}
 function nextRoute(c){const nd=NODES[c.ai.node];let opts=nd.adj.filter(o=>o.e!==c.ai.from);if(!opts.length)opts=nd.adj;const o=opts[rnd()*opts.length|0];setRoute(c,o.e,o.d)}
@@ -1095,7 +1097,7 @@ function hiddenSpot(q,r0,r1){const d=new THREE.Vector3();camera.getWorldDirectio
     let nearRoad=false;for(const[ox,oz]of[[6,0],[-6,0],[0,6],[0,-6]])if(isRoad(cellAt(x+ox,z+oz)))nearRoad=true;if(nearRoad&&i<130)continue;return[x,z]}
   return null}
 function spawnPed(x,z,flee){const p={ch:makeChar(randLook()),x,z,h:R(0,6.28),st:flee?'flee':'idle',t:flee?5:R(0,3),tx:x,tz:z,ph:0,stuck:0,hp:R(85,120),mx:0,dead:false,mad:false,cd:0,hpShow:0};p.mx=p.hp;peds.push(p);return p}
-const DOWNST=new Set(['fly','down','getup','dead','critical','carried','hospital','away','inside']),upright=p=>!DOWNST.has(p.st),lying=p=>p.st==='down'||p.st==='dead'||p.st==='critical'||p.st==='getup';
+const DOWNST=new Set(['incar','fly','down','getup','dead','critical','carried','hospital','away','inside']),upright=p=>!DOWNST.has(p.st),lying=p=>p.st==='down'||p.st==='dead'||p.st==='critical'||p.st==='getup';
 // health bars that float over anyone who has been hurt
 const HBG=new THREE.SpriteMaterial({color:0x2a0000,depthTest:false}),HFG=[0x3ad14a,0xf0c419,0xe8483a].map(c=>new THREE.SpriteMaterial({color:c,depthTest:false}));
 const _cr=new THREE.Vector3();
@@ -1251,7 +1253,7 @@ let bt=0;function banner(big,small,color='#fff',s=2.6){const b=$('banner');b.que
 function nearestCar(){let best=null,bd=4.6;for(const c of cars){if(c.type==='amb')continue;const d=Math.hypot(c.x-P.x,c.z-P.z);if(d<bd){bd=d;best=c}}return best}
 // ---- getting into / out of vehicles, animated (cars: walk to the right-hand driver door, open, duck in, close; bikes: step up, swing a leg over)
 const L2W=(c,lx,lz)=>[c.x+Math.cos(c.h)*lx+Math.sin(c.h)*lz,c.z-Math.sin(c.h)*lx+Math.cos(c.h)*lz];
-function stealSec(c){if(c.type!=='sec')return;addWanted(2);const i=secs.indexOf(c);if(i>=0)secs.splice(i,1);const s=SEC.find(s=>s.car===c);if(s){s.car=null;s.st='lost';s.t=90}c.type='civ';c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0)}
+function stealSec(c){if(c.type!=='sec')return;addWanted(2);const i=secs.indexOf(c);if(i>=0)secs.splice(i,1);const s=SEC.find(s=>s.car===c);if(s){if(s.crewG&&s.crewG.some(g=>g.st==='incar'))deployCrew(c);for(const g of s.crewG||[])if(g.st==='board')g.st='alight';s.car=null;s.lost=c;s.st='lost';s.t=90}c.type='civ';c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0)}
 function pullOut(c,side){// the driver/rider is dragged out and shoved away from you
   if(!c.driver)return;c.driver=false;const[ox,oz]=L2W(c,side*(c.kind?.9:1.6),c.kind?0:.1),dx=ox-c.x,dz=oz-c.z,d=Math.hypot(dx,dz)||1;let p;
   if(c.kind&&c.riderLook){p=ejectRider(c,dx/d*3.2,dz/d*3.2,2);if(p)say(p,pick(['My '+BK[c.kind].name+'!','Chor! Chor!','Hey! Give it back!']))}
@@ -1391,7 +1393,7 @@ function dispatch(){
       let base;if(a.st==='idle')base=Math.hypot(DEPOT.x-p.x,DEPOT.z-p.z);else{base=Math.hypot(a.car.x-p.x,a.car.z-p.z);for(const j of a.jobs)base=Math.min(base,Math.hypot(j.x-p.x,j.z-p.z));base+=140*a.jobs.length}if(base<bc){bc=base;best=a}}
     if(!best)break;best.jobs.push(p);p.ambBy=best;if(best.st==='idle'||best.st==='return')routeAmb(best)}}
 function updAmbulances(dt,now,q){dispT-=dt;if(dispT<=0){dispatch();dispT=.5}
-  for(const a of AMB){const c=a.car;if(a.st==='idle')c.playerUsed=false;c.crewIn=a.st!=='idle'&&!c.playerUsed}
+  for(const a of AMB){const c=a.car;if(!a.crewL)a.crewL=[randLook('prof'),randLook('prof')];c.crewIn=true;c.crewLook0=a.crewL[0];c.crewLook1=a.crewL[1]}
   // an ambulance with room that passes a casualty stops for them, whoever was assigned
   for(const a of AMB){if((a.st!=='out'&&a.st!=='return')||ambFree(a)<=0&&!a.jobs.length)continue;const c=a.car;for(const p of peds){if(p.st!=='critical'&&p.st!=='dead')continue;if(Math.abs(p.x-c.x)>14||Math.abs(p.z-c.z)>14||Math.hypot(p.x-c.x,p.z-c.z)>12)continue;
     if(p.ambBy===a){a.target=p;a.st='load';a.t=2.4;c.speed=0;break}if(a.jobs.length+a.load.length>=AMB_CAP)continue;if(p.ambBy){const o=p.ambBy;o.jobs=o.jobs.filter(j=>j!==p);if(o.st==='out'&&o.target===p)routeAmb(o)}p.ambBy=a;a.jobs.push(p);a.target=p;a.st='load';a.t=2.4;c.speed=0;break}}
@@ -1408,7 +1410,8 @@ function updAmbulances(dt,now,q){dispT-=dt;if(dispT<=0){dispatch();dispT=.5}
       c.speed+=clamp(-c.speed,-14*dt,14*dt);moveCar(c,dt);a.t-=dt;if(a.t<=0){for(const p of a.load){p.ambBy=null;if(p.dead){p.st='hospital';p.t=6;p.morgue=true}else{p.st='hospital';p.t=R(20,35);p.morgue=false}}a.load=[];startPark(a)}}
     else if(a.st==='parking'){const r=manStep(c,dt);if(r==='done'||r==='stuck')a.st='idle';else if(r==='disturbed')c.man=newMan(buildEnter(c,a.bay),{vmax:4})}}
   // discharged patients walk out of the Health Centre; the dead are replaced by someone new elsewhere
-  for(const p of peds){if(p.st!=='hospital')continue;p.t-=dt;if(p.t>0)continue;if(p.role==='guard'&&p.post){p.dead=false;p.hp=p.mx=R(85,120);resetPose(p.ch);p.x=p.post.x;p.z=p.post.z;p.st='post';p.ch.g.visible=true;continue}if(p.role&&p.morgue){p.dead=false;p.hp=p.mx=R(85,120);resetPose(p.ch);p.st='inside';p.t=R(120,400);p.task=null;continue}let x,z;if(p.morgue){const s=hiddenSpot(q,140,230);if(!s){p.t=3;continue}[x,z]=s}else{x=DEPOT.x+R(-3,3);z=DEPOT.z+R(-3,3)}
+  for(const p of peds){if(p.st!=='hospital')continue;if(p.role==='guard'&&!p.repT){p.repT=1;p.t=300}p.t-=dt;if(p.t>0)continue;if(p.role==='guard'&&p.post){p.repT=0;if(p.morgue){scene.remove(p.ch.g);p.look=randLook('guard');p.ch=makeChar(p.look)}p.dead=false;p.hp=p.mx=R(85,120);resetPose(p.ch);p.cop=null;
+      const gp=p.sec&&p.sec.gp;if(gp){p.x=gp.x-gp.inx*4;p.z=gp.z-gp.inz*4;p.st='alight';p.bst=0}else{p.x=p.post.x;p.z=p.post.z;p.st='post'}p.ch.g.visible=true;p.ch.g.position.set(p.x,0,p.z);continue}if(p.role&&p.morgue){p.dead=false;p.hp=p.mx=R(85,120);resetPose(p.ch);p.st='inside';p.t=R(120,400);p.task=null;continue}let x,z;if(p.morgue){const s=hiddenSpot(q,140,230);if(!s){p.t=3;continue}[x,z]=s}else{x=DEPOT.x+R(-3,3);z=DEPOT.z+R(-3,3)}
     Object.assign(p,{x,z,st:'idle',t:R(1,3),ta:0,fy:0,hp:p.morgue?R(85,120):R(75,100),dead:false,mad:false,hpShow:0});p.mx=p.morgue?p.hp:Math.max(p.mx,p.hp);resetPose(p.ch);p.ch.g.visible=true;p.ch.g.position.set(x,0,z)}}
 // --- campus security: one car posted at every gate
 const SEC=[];
@@ -1420,21 +1423,32 @@ function setupSecurity(){for(const gp of GATEP){const G=[gp.x+gp.inx*15,gp.z+gp.
     let b=row[0];if(!b){const p=postOf(gp);b=looseBay(p.x,p.z,p.h,'perpRev','sec')}
     const c=makeCar(b.x,b.z,b.h,0,true);b.occ=c;SEC.push({gate:gp.name,post:{x:b.x,z:b.z,h:b.h},bay:b,car:c,st:'parked',t:0})}}
 function secPark(s){const c=s.car;c.x=s.post.x;c.z=s.post.z;c.h=s.post.h;c.speed=0;c.kvx=c.kvz=c.spin=0;c.route=null;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;s.st='parked'}
-function secReset(){secs.length=0;for(const s of SEC){if(!s.car){s.car=makeCar(s.post.x,s.post.z,s.post.h,0,true)}secPark(s)}}
+function secReset(){secs.length=0;for(const s of SEC){if(!s.car&&s.lost&&s.lost!==P.car){s.lost.type='sec';s.car=s.lost;s.lost=null}if(s.car){s.car.crew=[];secPark(s)}}}
 function updSecurity(dt,now,q){const want=Math.min(4,P.wanted);secSpawnT-=dt;
-  const chasing=SEC.filter(s=>s.st==='chase');
-  if(chasing.length<want&&secSpawnT<=0){let best=null,bd=1e18;for(const s of SEC){if(!s.car||(s.st!=='parked'&&s.st!=='return'&&s.st!=='parking'))continue;const d=Math.hypot(s.car.x-q.x,s.car.z-q.z);if(d<bd){bd=d;best=s}}
-    if(best){best.st='chase';best.car.route=null;best.car.man=null;best.rt=0;secs.push(best.car)}secSpawnT=2}
+  const chasing=SEC.filter(s=>s.st==='chase'),pending=SEC.filter(s=>s.st==='board').length;
+  if(chasing.length+pending<want&&secSpawnT<=0){let best=null,bd=1e18;for(const s of SEC){if(!s.car||(s.st!=='parked'&&s.st!=='return'&&s.st!=='parking'))continue;if(s.st==='parked'&&!(s.crewG||[]).some(crewFree))continue;const d=Math.hypot(s.car.x-q.x,s.car.z-q.z);if(d<bd){bd=d;best=s}}
+    if(best){if(best.st==='parked'&&best.crewG){best.st='board';best.bt=0;let side=-1;for(const g of best.crewG)if(crewFree(g)){g.st='board';g.side=side;g.bst=0;g.bd=undefined;g.bnp=0;side=1}}else{best.st='chase';best.car.route=null;best.car.man=null;best.rt=0;secs.push(best.car)}}secSpawnT=2}
   if(chasing.length>want){chasing.sort((a,b)=>Math.hypot(b.car.x-q.x,b.car.z-q.z)-Math.hypot(a.car.x-q.x,a.car.z-q.z));const s=chasing[0];s.st='return';secs.splice(secs.indexOf(s.car),1);
     const A=approachOf(s.bay);s.car.route={pts:planRoute(s.car.x,s.car.z,A[0],A[1]),i:0};s.car.route.pts.push(A);s.A=A}
-  for(const s of SEC){const c=s.car;if(c){if(s.st==='parked')c.playerUsed=false;c.crewIn=s.st!=='parked'&&!c.playerUsed&&!(c.crew&&c.crew.length)}if(!c){s.t-=dt;if(s.t<=0&&Math.hypot(s.post.x-q.x,s.post.z-q.z)>70){s.car=makeCar(s.post.x,s.post.z,s.post.h,0,true);secPark(s)}continue}
+  for(const s of SEC){const c=s.car;
+    if(c&&s.crewG){const inn=s.crewG.filter(g=>g.st==='incar').sort((a,b)=>(a.side||-1)-(b.side||-1));c.crewIn=inn.length>0;c.crewLook0=inn[0]&&inn[0].look;c.crewLook1=inn[1]&&inn[1].look}
+    // nobody left in it (all out on foot and down, or in hospital): the car stays where it is, and is quietly brought home later
+    if(c&&s.crewG&&(s.st==='chase'||s.st==='return'||s.st==='parking')&&!c.crewIn&&!(c.crew&&c.crew.length)){const i=secs.indexOf(c);if(i>=0)secs.splice(i,1);s.st='stranded';s.t=20;c.route=null;c.man=null}
+    if(s.st==='stranded'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(Math.abs(c.speed)>.05)c.speed+=clamp(-c.speed,-14*dt,14*dt);moveCar(c,dt);s.t-=dt;
+      if(s.t<=0&&c!==P.car&&Math.hypot(c.x-q.x,c.z-q.z)>60&&!onScreen(c.x,c.z)&&!onScreen(s.bay.x,s.bay.z)){placeAt(c,s.bay);secPark(s)}continue}
+    // a taken car is brought back to its gate, the same car, once nobody is watching
+    if(!c){s.t-=dt;const L=s.lost;if(s.t<=0&&L&&L!==P.car&&!(P.veh&&P.veh.c===L)&&Math.hypot(L.x-q.x,L.z-q.z)>70&&!onScreen(L.x,L.z)&&Math.hypot(s.post.x-q.x,s.post.z-q.z)>70&&!onScreen(s.post.x,s.post.z)){L.type='sec';s.car=L;s.lost=null;L.playerUsed=false;secPark(s)}continue}
+    if(s.st==='board'){s.bt+=dt;const B=s.crewG.filter(g=>g.st==='board'||g.st==='incar'),inn=B.filter(g=>g.st==='incar');
+      if(B.length&&inn.length===B.length||s.bt>9&&inn.length){for(const g of B)if(g.st==='board')g.st='alight';if(inn.length&&inn[0].side!==-1){inn[0].side=-1}s.st='chase';c.route=null;c.man=null;s.rt=0;secs.push(c)}
+      else if(!B.length||s.bt>9){for(const g of B)g.st='alight';s.st='parked'}
+      c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);continue}
     if(s.st==='parked'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(Math.abs(c.speed)>.1||c.kvx||c.spin)moveCar(c,dt);continue}
     if(s.st==='return'){c.bar[0].emissive.setHex(0);c.bar[1].emissive.setHex(0);if(c.crew&&c.crew.length){c.crew=c.crew.filter(o=>!o.gone&&o.cop);c.speed=0;continue}const A=s.A||approachOf(s.bay);
       // wedged somewhere for a long while: once nobody is watching, it is simply back at its post
       {const dA=Math.hypot(A[0]-c.x,A[1]-c.z);if(dA<(s.rbest??1e9)-1){s.rbest=dA;s.rT=0}else s.rT=(s.rT||0)+dt;
-       if(s.rT>15&&Math.hypot(c.x-q.x,c.z-q.z)>25&&!onScreen(c.x,c.z)&&!onScreen(s.bay.x,s.bay.z)){c.route=null;c.man=null;c.speed=0;placeAt(c,s.bay);s.st='parked';s.rbest=undefined;s.rT=0;continue}}
+       if(s.rT>15&&Math.hypot(c.x-q.x,c.z-q.z)>25&&!onScreen(c.x,c.z)&&!onScreen(s.bay.x,s.bay.z)){c.route=null;c.man=null;c.speed=0;placeAt(c,s.bay);s.st='parked';s.rbest=undefined;s.rT=0;secCrewOut(s);continue}}
       if(follow(c,dt,q,13,false)||Math.hypot(A[0]-c.x,A[1]-c.z)<5){c.route=null;c.man=newMan(buildEnter(c,s.bay));s.st='parking';s.rbest=undefined;s.rT=0}continue}
-    if(s.st==='parking'){const r=manStep(c,dt);if(r==='disturbed'||r==='stuck'&&(s.retry=(s.retry||0)+1)<3)c.man=newMan(buildEnter(c,s.bay));else if(r!=='run'){s.st='parked';s.retry=0}continue}
+    if(s.st==='parking'){const r=manStep(c,dt);if(r==='disturbed'||r==='stuck'&&(s.retry=(s.retry||0)+1)<3)c.man=newMan(buildEnter(c,s.bay));else if(r!=='run'){s.st='parked';s.retry=0;secCrewOut(s)}continue}
     // chase: drive the road network until close, then go straight for the player
     const d=Math.hypot(q.x-c.x,q.z-c.z);if(d>110){s.rt-=dt;if(!c.route||s.rt<=0||c.route.i>=c.route.pts.length){c.route={pts:planRoute(c.x,c.z,q.x,q.z),i:0};s.rt=4}s.road=true}else s.road=false}}
 // ===================== campus security on foot: guards jump out of their cars (or leave their gate posts), run you down and arrest you;
@@ -1442,7 +1456,21 @@ function updSecurity(dt,now,q){const want=Math.min(4,P.wanted);secSpawnT-=dt;
 const COPV=6.6;
 function canSee(ax,az,bx,bz){const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/3);for(let i=1;i<n;i++){const t=i/n;if(solidAt(ax+(bx-ax)*t,az+(bz-az)*t,0,1.6))return false}return true}
 function makeCop(x,z,h,car){const p=spawnPed(x,z,false);scene.remove(p.ch.g);p.ch=makeChar(randLook('guard'));p.role='cop';p.st='cop';p.h=h;p.cop={car,mode:'chase',angry:0,grabT:0,hits:0,sw:0,swT:0};p.ch.g.position.set(x,0,z);p.ch.g.rotation.y=h;return p}
-function deployCrew(c){if(c.crew&&c.crew.length)return;c.crew=[];for(const s of[-1,1]){const[x,z]=L2W(c,s*1.7,.1);if(solidAt(x,z,.3,.5))continue;c.crew.push(makeCop(x,z,c.h+s*Math.PI/2,c))}
+const crewFree=g=>g.st==='post'&&!g.cop&&!g.dead&&g.ch.g.visible!==undefined;
+function secCrewStep(p,dt){const s=p.sec,c=s&&s.car;
+  if(p.st==='incar'){p.ch.g.visible=false;if(c){p.x=c.x;p.z=c.z}return}
+  if(p.st==='board'&&!c){p.st='alight'}
+  let D;if(p.st==='board'){D=L2W(c,(p.side||-1)*1.75,.15);if(solidAt(D[0],D[1],.3,.5)){p.side=-(p.side||-1);D=L2W(c,p.side*1.75,.15);if(solidAt(D[0],D[1],.3,.5))D=L2W(c,0,-3)}}else D=[p.post.x,p.post.z];
+  const tx=D[0],tz=D[1],d=Math.hypot(tx-p.x,tz-p.z);p.ch.g.visible=true;
+  if(p.st==='board'){if(d<(p.bd??1e9)-.3){p.bd=d;p.bnp=0}else p.bnp=(p.bnp||0)+dt;if(d<3.5&&p.bnp>1.5)p.bnp=99}
+  if(d<.6||p.st==='board'&&p.bnp===99){p.bd=undefined;p.bnp=0;p.bst=0;if(p.st==='board'){p.st='incar';p.ch.g.visible=false;if(c.door&&(p.side||-1)<0)c.dAnim=0}else{p.st='post';p.h=p.post.h}return}
+  p.h+=angDiff(Math.atan2(tx-p.x,tz-p.z),p.h)*Math.min(1,8*dt);const sp=p.st==='board'?3.6:1.4;p.x+=Math.sin(p.h)*sp*dt;p.z+=Math.cos(p.h)*sp*dt;collide(p,.32);
+  p.ch.g.position.set(p.x,0,p.z);p.ch.g.rotation.y=p.h;gait(p,p.ch,dt);p.bst=(p.bst||0)+dt;if(p.bst>15){p.bst=0;p.x=tx;p.z=tz}}
+function secCrewOut(s){const c=s.car;if(!c||!s.crewG)return;for(const g of s.crewG)if(g.st==='incar'){let[x,z]=L2W(c,(g.side||-1)*1.75,.15);if(solidAt(x,z,.3,.5))[x,z]=L2W(c,-(g.side||-1)*1.75,.15);g.x=x;g.z=z;g.h=c.h;g.st='alight';g.bst=0;g.ch.g.visible=true;g.ch.g.position.set(x,0,z)}if(c.door)c.dAnim=0}
+function deployCrew(c){if(c.crew&&c.crew.length)return;
+  {const s=c.type==='sec'&&SEC.find(s=>s.car===c);if(s&&s.crewG){c.crew=[];for(const g of s.crewG){if(g.st!=='incar')continue;let[x,z]=L2W(c,(g.side||-1)*1.7,.1);if(solidAt(x,z,.3,.5))[x,z]=L2W(c,-(g.side||-1)*1.7,.1);
+      g.x=x;g.z=z;g.h=c.h+(g.side||-1)*Math.PI/2;g.ch.g.visible=true;g.ch.g.position.set(x,0,z);g.st='cop';g.cop={car:c,mode:'chase',angry:0,grabT:0,hits:0,sw:0,swT:0};c.crew.push(g)}
+    if(c.door)c.dAnim=0;if(c.crew[0])say(c.crew[0],pick(['Stop right there!','Rukko! Stop!','Oye! Don\'t move!','Security! Stop!']));return}}c.crew=[];for(const s of[-1,1]){const[x,z]=L2W(c,s*1.7,.1);if(solidAt(x,z,.3,.5))continue;c.crew.push(makeCop(x,z,c.h+s*Math.PI/2,c))}
   if(c.door)c.dAnim=0;if(c.crew[0])say(c.crew[0],pick(['Stop right there!','Rukko! Stop!','Oye! Don\'t move!','Security! Stop!']))}
 function copAngry(p){for(const o of peds)if(o.cop&&Math.hypot(o.x-p.x,o.z-p.z)<25){o.cop.angry=14;o.cop.mode='chase'}
   if(p.role==='guard'&&!p.cop&&p.post){p.cop={mode:'chase',angry:14,grabT:0,hits:0,sw:0,swT:0,post:true}}}
@@ -1452,9 +1480,9 @@ function forceOut(){const c=P.car;if(!c)return;c.speed=0;if(c.kind){unseat(c);c.
 function startArrest(p){if(P.arrest)return;if(P.mode==='car'){const kind=P.car.kind;forceOut();say(p,kind?'Get off the '+BK[kind].name+'!':'Out of the car!')}
   P.arrest={t:0,cop:p};P.vx=P.vz=0;banner('',"Hands up! Don't move!",'#fff',2.4);setTimeout(()=>say(p,"Hands up! Don't move!",2.4),0)}
 function arrestPose(dt){const A=P.arrest,c=A.cop;P.h+=angDiff(Math.atan2(c.x-P.x,c.z-P.z),P.h)*Math.min(1,6*dt);P.ch.la.rotation.x=P.ch.ra.rotation.x=-3.0;P.ch.la.rotation.z=.25;P.ch.ra.rotation.z=-.25}
-function copReset(){for(const p of peds){if(!p.cop)continue;if(p.cop.car){p.gone=true;scene.remove(p.ch.g);if(p.bar){p.bar.bg.visible=p.bar.fg.visible=false}}else if(p.post){p.cop=null;p.st='post';p.x=p.post.x;p.z=p.post.z}else{p.cop=null;p.role=undefined;p.st='idle'}}
+function copReset(){for(const p of peds){if(p.sec&&(p.st==='incar'||p.st==='board'||p.st==='alight')){p.st='post';p.x=p.post.x;p.z=p.post.z;p.h=p.post.h;p.ch.g.visible=true}if(!p.cop)continue;if(p.cop.car&&!p.sec){p.gone=true;scene.remove(p.ch.g);if(p.bar){p.bar.bg.visible=p.bar.fg.visible=false}}else if(p.post){p.cop=null;p.st='post';p.x=p.post.x;p.z=p.post.z}else{p.cop=null;p.role=undefined;p.st='idle'}}
   for(const c of cars)c.crew=[];P.arrest=null;resetPose(P.ch);P.ch.la.rotation.z=P.ch.ra.rotation.z=0}
-function copStep(p,dt,q,dP){const C=p.cop;p.ch.g.visible=true;p.st='cop';C.angry=Math.max(0,C.angry-dt);C.swT-=dt;
+function copStep(p,dt,q,dP){const C=p.cop;if(p.sec&&C.car&&p.sec.car!==C.car){C.car=null;C.post=true}p.ch.g.visible=true;p.st='cop';C.angry=Math.max(0,C.angry-dt);C.swT-=dt;
   const onFoot=P.mode==='foot',pv=[P.mvx||0,P.mvz||0],psp=Math.hypot(pv[0],pv[1]),slow=onFoot||psp<7;
   const lost=P.wanted<=0||(C.car&&(!secs.includes(C.car)||C.car.type!=='sec'))||dP>55||(!slow&&dP>22);
   if(C.mode==='chase'&&lost)C.mode='back';else if(C.mode==='back'&&!lost&&dP<18&&!P.arrest)C.mode='chase';
@@ -1468,7 +1496,7 @@ function copStep(p,dt,q,dP){const C=p.cop;p.ch.g.visible=true;p.st='cop';C.angry
       else{C.grabT+=dt;if(C.grabT>.45)startArrest(p)}}
     else{C.grabT=Math.max(0,C.grabT-2*dt);sp=dP<reach?0:psp>1?COPV:Math.min(COPV,2+dP)}}
   else{// back to the car (and in) or to the gate post
-    if(C.car){const D=L2W(C.car,-1.75,.1);tx=D[0];tz=D[1];if(Math.hypot(tx-p.x,tz-p.z)<1.1){C.car.crew=(C.car.crew||[]).filter(o=>o!==p);if(C.car.door)C.car.dAnim=0;p.gone=true;scene.remove(p.ch.g);if(p.bar)p.bar.bg.visible=p.bar.fg.visible=false;return}}
+    if(C.car){const D=L2W(C.car,-1.75,.1);tx=D[0];tz=D[1];if(Math.hypot(tx-p.x,tz-p.z)<1.1){C.car.crew=(C.car.crew||[]).filter(o=>o!==p);if(C.car.door)C.car.dAnim=0;if(p.sec){p.cop=null;p.st='incar';p.side=-1;if(C.car.crew.length===0){}p.ch.g.visible=false;if(p.bar)p.bar.bg.visible=p.bar.fg.visible=false;return}p.gone=true;scene.remove(p.ch.g);if(p.bar)p.bar.bg.visible=p.bar.fg.visible=false;return}}
     else if(C.post&&p.post){tx=p.post.x;tz=p.post.z;if(Math.hypot(tx-p.x,tz-p.z)<1){p.cop=null;p.st='post';return}}
     else{p.cop=null;p.role=undefined;p.st='idle';p.t=2;return}sp=3.2}
   // the way there: straight when it's clear, else along the footpaths
@@ -1885,7 +1913,11 @@ function mkAgent(role,extra){const o=randLook(role);const door=DOORS.get(extra.h
  for(let i=0;i<6;i++)mkAgent('gardener',{home:pickL(QUARTERS),work:null});
  for(let i=0;i<6;i++)mkAgent('jogger',{home:pickL(HOSTELS),work:null});
  for(let i=0;i<10;i++){const a=mkAgent('visitor',{home:null,work:null});if(i%3===0){const k=mkAgent('kid',{home:null,work:null});k.follow=a;k.role='kid'}}
- GATEP.forEach(gp=>{const n=gateNode(gp);const p=mkAgent('guard',{home:null,work:null});p.post={x:PN.x[n],z:PN.z[n],node:n,h:Math.atan2(-gp.inx,-gp.inz)};p.st='post';p.x=p.post.x;p.z=p.post.z;p.ch.g.visible=true});
+ GATEP.forEach(gp=>{const n=gateNode(gp);const p=mkAgent('guard',{home:null,work:null});p.post={x:PN.x[n],z:PN.z[n],node:n,h:Math.atan2(-gp.inx,-gp.inz)};p.st='post';p.x=p.post.x;p.z=p.post.z;p.ch.g.visible=true;
+   const s=SEC.find(s=>s.gate===gp.name);if(!s)return;p.sec=s;p.slot=-1;s.gp=gp;s.gateG=p;s.crewG=[];const c=s.car;
+   const road=(x,z)=>{const v=cellAt(x,z);return v===3||v===4||v===5};
+   for(let k=0;k<2;k++){let spot=null;for(const[lx,lz]of[[-2.1,-.3-k*1.2],[2.1,-.3-k*1.2],[-2.1,1-k*1.2],[2.1,1-k*1.2],[-1.0-k*1.1,-3.3],[1.0+k*1.1,-3.3]]){const[x,z]=L2W(c,lx,lz);if(!solidAt(x,z,.4,.5)&&!road(x,z)&&!s.crewG.some(g=>Math.hypot(g.post.x-x,g.post.z-z)<1)){spot=[x,z];break}}
+     if(!spot)spot=L2W(c,-2.1,-.3-k*1.2);const g=mkAgent('guard',{home:null,work:null});g.post={x:spot[0],z:spot[1],h:Math.atan2(c.x-spot[0],c.z-spot[1])};g.st='post';g.x=spot[0];g.z=spot[1];g.h=g.post.h;g.ch.g.visible=true;g.sec=s;g.slot=k;s.crewG.push(g)}});
  for(const p of AG){if(p.st!=='inside'||p.follow)continue;const T=plan(p);p.task=T;const b=T.b!==undefined?T.b:p.home;const d=DOORS.get(b);if(d){p.x=d.x;p.z=d.z}p.t=R(0,240)}
  // friends: people from the same hostel or department
  for(const p of AG){if(p.role!=='student'&&p.role!=='prof')continue;const pool=AG.filter(o=>o!==p&&(o.home===p.home||o.work===p.work)&&o.role===p.role);for(let k=0;k<4&&pool.length;k++)p.friends.push(pool.splice(rnd()*pool.length|0,1)[0])}}
@@ -2482,6 +2514,7 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
     if(p.st==='getup'){if(getupStep(p,p.ch,dt)){p.h=p.yaw;const brave=p.mad&&p.hp>p.mx*.3&&rnd()<.75;p.st=brave?'fight':'flee';p.t=brave?25:4;if(brave)p.hpShow=6}continue}
     if(p.cop){copStep(p,dt,q,dP);continue}
     if(p.bz){p.st='bz';bazStaffStep(p,dt,q,dP);continue}
+    if(p.sec&&(p.st==='incar'||p.st==='board'||p.st==='alight')){secCrewStep(p,dt);continue}
     if(P.wanted>=2&&dP<14&&p.st!=='flee'&&p.st!=='fight'){p.st='flee';p.t=4}
     if(p.st!=='fight'){for(const c of cars){const sp=Math.abs(c.speed);if(sp<1.5)continue;const dx=p.x-c.x,dz=p.z-c.z;if(Math.abs(dx)>44||Math.abs(dz)>44)continue;const fx=Math.sin(c.h),fz=Math.cos(c.h),al=dx*fx+dz*fz,lt=dx*fz-dz*fx;
       const siren=c.type==='amb'||secs.includes(c),reach=siren?42:Math.min(42,6+sp*1.6);if(al>0&&al<reach&&Math.abs(lt)<(siren?3.6:3.2)){const s=lt>=0?1:-1,dh=Math.atan2(fz*s,-fx*s);
@@ -2561,7 +2594,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={carDetail,AMB,makeAmbulance,makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={secs,carDetail,AMB,makeAmbulance,makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

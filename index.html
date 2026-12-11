@@ -172,7 +172,9 @@ const RAMPS=(()=>{const C=SPORT.cricket,o=[],mk=(tx,tz,ux,uz,len,h,w)=>{const x0
     o.push({x0,z0,ux,uz,len,h,w,pts:[P(0,-w/2),P(len,-w/2),P(len,w/2),P(0,w/2)]})};
   for(const deg of[215,325]){const a=deg*Math.PI/180,R=C.rx+13.8,Q=C.rz+13.8,px=C.x+R*Math.cos(a),pz=C.z+Q*Math.sin(a);let nx=Math.cos(a)/R,nz=Math.sin(a)/Q;const l=Math.hypot(nx,nz);nx/=l;nz/=l;mk(px+nx*.9,pz+nz*.9,-nx,-nz,12,5,5.5)}
   const FB=SPORT.football;mk(-640,FB.z-FB.d/2-1-10-.9,0,1,12,5,5.5);return o})();
-function rampH(x,z){let g=-1;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>=0&&a<=r.len&&Math.abs(b)<=r.w/2)g=Math.max(g,r.h*a/r.len)}return g}
+const RTOE=3.5,rampProf=(r,a)=>{const s=r.h/(r.len-RTOE/2);return a<RTOE?s*a*a/(2*RTOE):s*(a-RTOE/2)};
+// a curved toe: the deck starts flat and bends up over the first 3.5 m, so a car meets it without a kink
+function rampH(x,z){let g=-1;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>=0&&a<=r.len&&Math.abs(b)<=r.w/2)g=Math.max(g,rampProf(r,a))}return g}
 const RW={3:9,4:7,5:14},FP=3,laneOff=e=>e.k===5?3.6:e.k===3?2.3:1.8;
 const GATES=[['Main Gate',20,674,1],['Service Gate',160,668,0],['West Gate',-366,-300,0],['North Gate',-376,-855,0],['East Gate',520,-646,0],['South-West Gate',-553,258,0],
  ['Sports Gate',-420,524,0],['School Gate',-535,197,0],['Auditorium Gate',252,696,0],['South-East Gate',380,690,0],['Temple Gate',320,890,0]];
@@ -620,9 +622,8 @@ for(const c of CAMPUS){const p=c.p,n=p.length;for(let i=0;i<n;i++){const[ax,az]=
  // --- stunt ramps
  {const tx=cnv(128,256,(g,w,h)=>{g.fillStyle='#f2c230';g.fillRect(0,0,w,h);g.fillStyle='#1d1d1d';for(let y=-w;y<h+w;y+=48){g.beginPath();g.moveTo(0,y);g.lineTo(w/2,y-28);g.lineTo(w,y);g.lineTo(w,y+18);g.lineTo(w/2,y-10);g.lineTo(0,y+18);g.fill()}});tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(1,2);
   const deck=new THREE.MeshLambertMaterial({map:tx}),steel=M(0x5b6168);
-  for(const r of RAMPS){const L=Math.hypot(r.len,r.h),ang=Math.atan2(r.h,r.len),hd=Math.atan2(r.ux,r.uz);const m=new THREE.Mesh(geo(r.w,.35,L),[steel,steel,deck,steel,steel,steel]);m.rotation.order='YXZ';m.rotation.y=hd;m.rotation.x=-ang;
-    m.position.set(r.x0+r.ux*r.len/2,r.h/2-.12,r.z0+r.uz*r.len/2);m.castShadow=m.receiveShadow=true;scene.add(m);
-    for(const f of[.35,.65,.98])for(const s of[-1,1]){const a=r.len*f,x=r.x0+r.ux*a-r.uz*s*(r.w/2-.3),z=r.z0+r.uz*a+r.ux*s*(r.w/2-.3);box(x,0,z,.3,r.h*f,.3,steel)}}}
+  for(const r of RAMPS){const hd=Math.atan2(r.ux,r.uz),cuts=[0,.9,1.8,2.7,RTOE,r.len];for(let k=0;k<cuts.length-1;k++){const a0=cuts[k],a1=cuts[k+1],y0=rampProf(r,a0),y1=rampProf(r,a1),L=Math.hypot(a1-a0,y1-y0)+.04,ang=Math.atan2(y1-y0,a1-a0),am=(a0+a1)/2;const m=new THREE.Mesh(geo(r.w,.3,L),[steel,steel,deck,steel,steel,steel]);m.rotation.order='YXZ';m.rotation.y=hd;m.rotation.x=-ang;m.position.set(r.x0+r.ux*am,(y0+y1)/2-.15*Math.cos(ang),r.z0+r.uz*am);m.castShadow=m.receiveShadow=true;scene.add(m)}
+    for(const f of[.35,.65,.98])for(const s of[-1,1]){const a=r.len*f,x=r.x0+r.ux*a-r.uz*s*(r.w/2-.3),z=r.z0+r.uz*a+r.ux*s*(r.w/2-.3);box(x,0,z,.3,rampProf(r,a)-.2,.3,steel)}}}
  // --- tennis court
  plane(cnv(300,180,(g,w,h)=>{g.fillStyle='#2f7d55';g.fillRect(0,0,w,h);g.fillStyle='#2f5f9e';g.fillRect(30,30,w-60,h-60);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(30,30,w-60,h-60);g.strokeRect(30,46,w-60,h-92);
    g.beginPath();g.moveTo(w/2,30);g.lineTo(w/2,h-30);g.moveTo(w/2-70,h/2);g.lineTo(w/2+70,h/2);g.moveTo(w/2-70,46);g.lineTo(w/2-70,h-46);g.moveTo(w/2+70,46);g.lineTo(w/2+70,h-46);g.stroke()}),TN.x,TN.z,TN.w,TN.d);
@@ -2045,7 +2046,7 @@ function buildKerbs(){const cuts=[];// rectangles (in their own frame) where the
 // ---- suspension: each wheel reads the ground under it; the body follows on springs (heave, pitch, roll), so kerbs and ramps lift, tip and bounce it,
 // and each wheel can travel a few centimetres on its own; a hard hit on a kerb jolts, thuds and costs a little speed
 const SUSP_W={car:[[.95,1.35],[-.95,1.35],[.95,-1.35],[-.95,-1.35]],bike:[[0,.62],[0,-.62]]};
-function suspAll(dt){const cx=camera.position.x,cz=camera.position.z,q=pos();for(const c of cars){if((Math.abs(c.x-cx)>150||Math.abs(c.z-cz)>150)&&(Math.abs(c.x-q.x)>150||Math.abs(c.z-q.z)>150))continue;
+function suspAll(dt){const cx=camera.position.x,cz=camera.position.z,q=pos();for(const c of cars){if(c===P.car&&!c.kind){if(c.su){c.su.y=c.su.p=c.su.r=c.su.vy=c.su.vp=c.su.vr=0;c.su.ty=c.su.tx=c.su.tz=null;c.su.ay=c.su.ax=c.su.az=0}continue}if((Math.abs(c.x-cx)>150||Math.abs(c.z-cz)>150)&&(Math.abs(c.x-q.x)>150||Math.abs(c.z-q.z)>150))continue;
   const W=c.kind?SUSP_W.bike:(c.sw||SUSP_W.car),co=Math.cos(c.h),si=Math.sin(c.h),base=c.y||0,G=[],GK=[];let sum=0;
   for(const[lx,lz]of W){const wx=c.x+co*lx+si*lz,wz=c.z-si*lx+co*lz;const kh=Math.max(kerbH(wx,wz),0),g=Math.max(kh,rampH(wx,wz));G.push(g);GK.push(kh);sum+=g}
   const S=c.su||(c.su={y:0,vy:0,p:0,vp:0,r:0,vr:0,G:G.slice(),GK:GK.slice(),ay:0,ax:0,az:0,ty:null,tx:null,tz:null});const sp=Math.abs(c.speed);
@@ -2420,12 +2421,32 @@ function crowd(dt){crushCheck();const L=[];for(const p of peds)if(upright(p))L.p
     const nx=dx/d,nz=dz/d,pen=.8-d;let ia=a===P?.35:.5,ib=b===P?.35:.5;const aA=a.anchor&&a.st==='shopping',bA=b.anchor&&b.st==='shopping';if(aA&&!bA&&b!==P){ia=0;ib=1}else if(bA&&!aA&&a!==P){ia=1;ib=0}a.x-=nx*pen*ia;a.z-=nz*pen*ia;b.x+=nx*pen*ib;b.z+=nz*pen*ib;
     if(a===P||b===P){const o=a===P?b:a,s=a===P?1:-1,vn=(P.vx||0)*nx*s+(P.vz||0)*nz*s;if(vn>7.5&&o.st){launchBody(o,nx*s*vn*.6,nz*s*vn*.6,2,-(2+vn*.2),false);hurt(o,8,true);beep(90,.1,'square',.04)}else if(vn>1.5&&o.st&&o.role&&(o.shoveT||0)<performance.now()){o.shoveT=performance.now()+4000;say(o,pick(LINES.shove),1.8)}}}}}
 // ---------- physics helpers
+// ---- the car you drive is a rigid body on four sprung wheels: each wheel finds its own ground (road, kerb, ramp, stand) and pushes on the body
+// where it is, so a crooked take-off rolls the car, one wheel off a ramp's edge tips it, and it lands on whichever wheel gets there first
+const CPH={k:110,d:14,rest:.12,stop:.3,g:22,Ip:3.3,Ir:1.0};
+function carPhys(c,dt){const W=c.sw||SUSP_W.car,co=Math.cos(c.h),si=Math.sin(c.h);if(c.pp===undefined){c.pp=0;c.pr=0;c.wp=0;c.wr=0}if(c.wp===undefined){c.wp=0;c.wr=0}c.vy=c.vy||0;c.y=c.y||0;
+  const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n;let contact=0,hitV=0;c.wg=c.wg||[0,0,0,0];
+  for(let s=0;s<n;s++){let F=0,Tp=0,Tr=0;contact=0;const cp=Math.cos(c.pp),cr=Math.cos(c.pr),sp=Math.sin(c.pp),sr=Math.sin(c.pr);
+    for(let i=0;i<W.length;i++){const[lx,lz]=W[i],wx=c.x+co*lx+si*lz,wz=c.z-si*lx+co*lz,wy=c.y+lz*sp+lx*sr;
+      const g=Math.max(groundAt(wx,wz,wy+.25,.6,true),kerbH(wx,wz),0);c.wg[i]=g;const pen=g-wy+CPH.rest;
+      if(pen>0){contact++;const v=c.vy+lz*c.wp*cp+lx*c.wr*cr;let f=CPH.k*pen-CPH.d*v;if(pen>CPH.stop){f+=(pen-CPH.stop)*900-Math.min(0,v)*40;if(v<-4)hitV=Math.max(hitV,-v)}f=Math.max(0,f);F+=f;Tp+=f*lz;Tr+=f*lx}}
+    // in the air you can tip it a little: W/S nose down/up, A/D roll
+    if(!contact&&c===P.car){const ip=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0),ir=(K.KeyA||K.ArrowLeft?1:0)-(K.KeyD||K.ArrowRight?1:0);c.wp+=ip*1.1*h;c.wr+=ir*1.5*h}
+    c.vy+=(F-CPH.g)*h;c.wp+=(Tp/CPH.Ip)*h;c.wr+=(Tr/CPH.Ir)*h;const ad=contact?.9:.05;c.wp-=c.wp*ad*h;c.wr-=c.wr*ad*h;
+    c.y+=c.vy*h;c.pp+=c.wp*h;c.pr+=c.wr*h}
+  c.grip=contact/W.length;
+  const wasAir=(c.air||0)>0;if(contact===0)c.air=(c.air||0)+dt;else{if(wasAir&&c===P.car){if(c.air>.25)audLand(Math.max(hitV,4));if(hitV>20){P.hp-=Math.round((hitV-20)*2);P.hurt=.3}if(c.air>.9)banner('STUNT!','Air time '+c.air.toFixed(1)+' s'+(Math.abs(c.pr)>.5?' · rolled':''),'#ffcc2e')}c.air=0}
+  // on its side or roof and stopped: it gets rolled back onto its wheels
+  const tipped=Math.abs(c.pr)>1.1||Math.abs(c.pp)>1.1;if(tipped&&Math.abs(c.vy)<1.5){c.tipT=(c.tipT||0)+dt;if(c.tipT>1.8){c.pr=0;c.pp=0;c.wr=c.wp=0;c.vy=3;c.tipT=0}}else c.tipT=0;
+  // wheels follow their own ground on their springs
+  if(c.wheels){const sp=Math.sin(c.pp),sr=Math.sin(c.pr);c.wheels.forEach((m,i)=>{const[lx,lz]=W[i];const wy=c.y+lz*sp+lx*sr;m.position.y=m.userData.y0+clamp(c.wg[i]-wy,-.18,.12)})}}
 function moveCar(c,dt){c.x+=Math.sin(c.h)*c.speed*dt;c.z+=Math.cos(c.h)*c.speed*dt;slide(c,dt);const imp=Math.abs(c.speed),me=c===P.car||c.y>.01||c.vy>0;const bx=c.x,bz=c.z;const hit=me?collide(c,c.cr||1.9,c.y,.45):collide(c,c.cr||1.9);
   if(hit){let nx=c.x-bx,nz=c.z-bz;const l=Math.hypot(nx,nz);if(l>1e-4){nx/=l;nz/=l;const v=carVel(c),vn=v[0]*nx+v[1]*nz;if(vn<0){setCarVel(c,v[0]-(1+REST*.7)*vn*nx,v[1]-(1+REST*.7)*vn*nz);c.spin=(c.spin||0)+clamp((Math.sin(c.h)*nz-Math.cos(c.h)*nx)*vn*.12,-2.5,2.5)}}}
-  if(me){const gh=groundAt(c.x,c.z,c.y,.45,true);if(gh>=c.y-.3&&c.vy<=.5+Math.max(0,(gh-c.y)/dt)){c.vy=Math.max(0,(gh-c.y)/Math.max(dt,1e-3));c.y=gh;c.air=0}else{c.air=(c.air||0)+dt;c.vy-=22*dt;c.y+=c.vy*dt;if(c.y<=gh){if(c===P.car&&c.air>.25)audLand(-c.vy);c.landV=-c.vy;if(c.vy<-20&&c===P.car){P.hp-=Math.round((-c.vy-20)*2);P.hurt=.3}if(c===P.car&&c.air>.9&&c.vy<-6)banner('STUNT!','Air time '+c.air.toFixed(1)+' s','#ffcc2e');c.y=gh;c.vy=0}}}
+  const rb=c===P.car&&!c.kind;if(rb)carPhys(c,dt);else if(c.pp!==undefined&&(c.pp||c.pr)){c.pp*=.8;c.pr*=.8;if(Math.abs(c.pp)+Math.abs(c.pr)<.01)c.pp=c.pr=undefined}
+  if(me&&!rb){const gh=groundAt(c.x,c.z,c.y,.45,true);if(gh>=c.y-.3&&c.vy<=.5+Math.max(0,(gh-c.y)/dt)){c.vy=Math.max(0,(gh-c.y)/Math.max(dt,1e-3));c.y=gh;c.air=0}else{c.air=(c.air||0)+dt;c.vy-=22*dt;c.y+=c.vy*dt;if(c.y<=gh){if(c===P.car&&c.air>.25)audLand(-c.vy);c.landV=-c.vy;if(c.vy<-20&&c===P.car){P.hp-=Math.round((-c.vy-20)*2);P.hurt=.3}if(c===P.car&&c.air>.9&&c.vy<-6)banner('STUNT!','Air time '+c.air.toFixed(1)+' s','#ffcc2e');c.y=gh;c.vy=0}}}
   if(hit&&c===P.car&&c.kind&&imp>7){ejectPlayer(c,imp)}
   if(hit){if(c===P.car&&imp>16&&!c.kind){P.hp-=Math.round(imp/3);P.hurt=.3}if(c===P.car&&imp>3)audImpact(c.x,c.z,imp*.9);c.stuck+=dt}else c.stuck=Math.max(0,c.stuck-dt*.5);
-  c.g.position.set(c.x,(c.y||0)+(c.hy||0),c.z);c.g.rotation.order='YXZ';c.g.rotation.y=c.h;c.g.rotation.x=me&&(c.air||0)>0?(c.ap=-clamp(Math.atan2(c.vy||0,Math.max(Math.abs(c.speed),5))*.9,-.75,.75)):0;if(c.kind)bikeAnim(c,dt);c.g.rotation.z=(c.roll||0)+(c.lean||0)}
+  c.g.position.set(c.x,(c.y||0)+(c.hy||0),c.z);c.g.rotation.order='YXZ';c.g.rotation.y=c.h;c.g.rotation.x=rb||c.pp?-(c.pp||0):me&&(c.air||0)>0?(c.ap=-clamp(Math.atan2(c.vy||0,Math.max(Math.abs(c.speed),5))*.9,-.75,.75)):0;if(c.kind)bikeAnim(c,dt);c.g.rotation.z=(c.roll||0)+(c.lean||0)+(c.pr||0)}
 // a deadlocked car that nobody can see can be quietly moved on
 const _osv=new THREE.Vector3();function onScreen(x,z){_osv.set(x,1,z).project(camera);return _osv.z<1&&Math.abs(_osv.x)<1.15&&Math.abs(_osv.y)<1.15}
 function aheadBlocked(c,ox,oz,len=8){const fx=Math.sin(c.h),fz=Math.cos(c.h),ax=ox-c.x,az=oz-c.z,al=ax*fx+az*fz;return al>0&&al<len&&Math.abs(ax*fz-az*fx)<2.3}
@@ -2527,7 +2548,7 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
     if(c.ejectMe){const v=c.ejectMe;c.ejectMe=0;ejectPlayer(c,v)}else{
     const BKc=c.kind?BK[c.kind]:null;
     if(BKc){if(th>0)c.speed+=(c.speed<0?20:BKc.acc)*dt;else if(th<0)c.speed-=(c.speed>0?18:3)*dt;else c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),2*dt);c.speed-=c.speed*.15*dt;if(K.Space)c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),16*dt);c.speed=clamp(c.speed,-2.5,BKc.max);c.h+=st*dt*BKc.steer*clamp(c.speed/3,-1,1)}
-    else if((c.air||0)>.05){c.speed-=c.speed*.03*dt;c.h+=st*dt*.22}
+    else if((c.air||0)>.05||c.grip!==undefined&&c.grip<.5){c.speed-=c.speed*.03*dt;c.h+=st*dt*.22*(1+(c.grip||0))}
     else{if(th>0)c.speed+=(c.speed<0?40:(c.acc||20))*dt;else if(th<0)c.speed-=(c.speed>0?38:13)*dt;else c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),4*dt);
     c.speed-=c.speed*.3*dt;if(K.Space)c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),34*dt);c.speed=clamp(c.speed,-10,c.top||40);
     c.h+=st*dt*1.9*clamp(c.speed/7,-1,1)}moveCar(c,dt)}if(P.car){const c=P.car;P.x=c.x;P.z=c.z;$('tip').textContent='F  get off   H  horn   M  map';
@@ -2665,7 +2686,7 @@ function staticBatch(){scene.updateMatrixWorld(true);
   return[merged,made]}
 const BATCH=staticBatch();
 requestAnimationFrame(frame);
-window.__game={toggleCar,RAMPS,rampH,ITEMS,gearKey,equip,swing,WD,secs,carDetail,AMB,makeAmbulance,makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
+window.__game={K,toggleCar,RAMPS,rampH,ITEMS,gearKey,equip,swing,WD,secs,carDetail,AMB,makeAmbulance,makeCar,BAZ,inBaz,bazOK,bazEnter,TREEREC,scene,BLD,cellAt,RE,NODES,RW,pnPath,pnNear,camera,kerbH,KERB,suspAll,FPH,ejectRider,remount,follow,copStep,canSee,deployCrew,startArrest,fleeDir,gait,agentStep,crowd,DOORS,newMan,buildExit,seg,placeAt,manBlocked,pathPose,inPose,obstacleGap,avoid,BAYS,PCARS,AG,manStep,buildEnter,approachOf,workBay,startCommute,nextTask,WORKH,laybyNear,crushCheck,lying,inCar,vehStep,L2W,finishVeh:()=>{let n=0;while(P.veh&&n++<400)vehStep(1/60)},MBF,ROADS,BLD,obb,JUB,JUBLOOP,pnNear,solidAt,updJubilee,ENGM,AUD,audHorn,updAudio,BK,makeBike,ejectPlayer,AG,PN,DOORS,SPOTS,pnPath,say,BATCH,renderer,DN,SHOPS,isRoadAt:(x,z)=>cellAt(x,z),COWS,hiddenSpot,nearS,cellAt,solidAt,AMB,SEC,planRoute,dispatch,kick,hurt,carHit,peds,throwPerson,step:(dt,n)=>step(dt,n),NODESX:NODES,RAMPS,moveCar,groundAt,nearS,zoomMap,setMapCenter:(x,z)=>{mapCX=x;mapCZ=z;clampMap()},DROPPED,cam:a=>{camOv=a},byN,statue:WD.statue,look:(x,z,p)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));pitch=p;lastMouse=performance.now()},setPause,P,cars,peds,secs,BLD,PL,K,toggleCar,punch,addWanted,spot,placePlayer,RE,NODES};
 }
 
 </script>

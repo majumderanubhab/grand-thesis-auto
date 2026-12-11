@@ -869,23 +869,25 @@ const GLASSM=new THREE.MeshLambertMaterial({color:0x6f8fa3,transparent:true,opac
 // parts are merged per material once and shared; 'C' takes the car's own colour. The near model has see-through glass so the driver shows.
 const seatOf=c=>c.seat||SEAT;
 const CMOD=(()=>{const P=(both,lo,hi)=>({both,lo,hi}),S2=(f)=>[-1,1].map(f);
-  const hatch=P([['C',1.62,.6,3.5,0,.65,0],['C',1.56,.1,.75,0,.98,1.32],['C',1.5,.2,.3,0,1.05,.75],['C',1.52,.06,2.55,0,1.75,-.45],
+  const hatch=P([['C',1.56,.1,.75,0,.98,1.32],['C',1.5,.2,.3,0,1.05,.75],['C',1.52,.06,2.55,0,1.75,-.45],
       ...[.78,-.35,-1.69].flatMap(z=>S2(s=>['C',.06,.78,.09,s*.77,1.34,z])),['K',1.66,.22,.12,0,.45,1.75],['K',1.66,.22,.12,0,.45,-1.75],['K',.5,.1,.04,0,.72,1.76],
       ...S2(s=>['H',.32,.16,.05,s*.55,.86,1.75]),...S2(s=>['T',.32,.14,.05,s*.55,.86,-1.75])],
-    [['C',1.52,.78,2.55,0,1.34,-.45],['G',1.54,.56,2.35,0,1.38,-.42],['G',1.42,.62,.06,0,1.3,.82],['G',1.4,.5,.06,0,1.38,-1.73]],
-    [...S2(s=>['G',.02,.62,2.4,s*.76,1.36,-.45]),['G',1.42,.72,.02,0,1.32,.8],['G',1.42,.72,.02,0,1.32,-1.7]]);
-  const sedan=P([['C',1.72,.56,4.0,0,.62,0],['C',1.66,.1,1.1,0,.95,1.4],['C',1.66,.14,.8,0,.97,-1.6],['C',1.56,.06,1.9,0,1.64,-.15],
+    [['C',1.62,.6,3.5,0,.65,0],['C',1.52,.78,2.55,0,1.34,-.45],['G',1.54,.56,2.35,0,1.38,-.42],['G',1.42,.62,.06,0,1.3,.82],['G',1.4,.5,.06,0,1.38,-1.73]],
+    [['C',1.62,.6,1.01,0,.65,1.245],['C',1.62,.6,1.44,0,.65,-1.03],['C',.05,.6,1.05,.785,.65,.215],['K',1.52,.06,1.05,0,.38,.215],
+     ['G',.02,.62,2.4,.76,1.36,-.45],['G',.02,.62,1.34,-.76,1.36,-.98],['G',1.42,.72,.02,0,1.32,.8],['G',1.42,.72,.02,0,1.32,-1.7]]);
+  const sedan=P([['C',1.66,.1,1.1,0,.95,1.4],['C',1.66,.14,.8,0,.97,-1.6],['C',1.56,.06,1.9,0,1.64,-.15],
       ...[.82,-.15,-1.12].flatMap(z=>S2(s=>['C',.06,.7,.08,s*.8,1.27,z])),['K',1.76,.2,.12,0,.42,2.0],['K',1.76,.2,.12,0,.42,-2.0],['R',.7,.12,.04,0,.68,2.01],
       ...S2(s=>['H',.32,.16,.05,s*.6,.8,2.0]),...S2(s=>['T',.32,.14,.05,s*.6,.8,-2.0])],
-    [['C',1.56,.7,2.0,0,1.27,-.15],['G',1.58,.54,1.8,0,1.29,-.15],['G',1.46,.56,.06,0,1.25,.86],['G',1.46,.52,.06,0,1.26,-1.16]],
-    [...S2(s=>['G',.02,.64,1.95,s*.79,1.27,-.15]),['G',1.5,.64,.02,0,1.25,.84],['G',1.5,.62,.02,0,1.25,-1.13]]);
+    [['C',1.72,.56,4.0,0,.62,0],['C',1.56,.7,2.0,0,1.27,-.15],['G',1.58,.54,1.8,0,1.29,-.15],['G',1.46,.56,.06,0,1.25,.86],['G',1.46,.52,.06,0,1.26,-1.16]],
+    [['C',1.72,.56,1.21,0,.62,1.395],['C',1.72,.56,1.69,0,.62,-1.155],['C',.05,.56,1.1,.835,.62,.24],['K',1.62,.06,1.1,0,.37,.24],
+     ['G',.02,.64,1.95,.79,1.27,-.15],['G',.02,.64,.815,-.79,1.27,-.7175],['G',1.5,.64,.02,0,1.25,.84],['G',1.5,.62,.02,0,1.25,-1.13]]);
   const auto=P([['N',1.3,.38,2.4,0,.5,-.1],['N',.7,.7,.5,0,.85,1.0],['Y',.9,.05,.4,0,1.2,1.0],['Y',1.36,.06,2.3,0,1.92,-.25],['Y',1.36,.5,.06,0,1.68,-1.38],
       ...S2(s=>['K',.05,.04,2.2,s*.67,1.88,-.25]),...S2(s=>['K',.05,1.2,.05,s*.62,1.3,.82]),...S2(s=>['K',.05,1.2,.05,s*.62,1.3,-1.36]),['K',.9,.06,.06,0,1.3,.62],
       ['S',1.16,.18,.6,0,.82,-.85],['S',1.16,.5,.1,0,1.12,-1.18],['S',.42,.1,.5,0,.78,.25],['H',.2,.14,.05,0,1.0,1.26],...S2(s=>['T',.12,.12,.05,s*.55,.6,-1.36]),
       ...S2(s=>['K',.04,.62,.78,s*.66,1.55,-.98]),...S2(s=>['N',.04,.42,2.3,s*.66,.92,-.25]),['K',1.3,.04,.06,0,1.86,.84]],
     [['G',1.2,.62,.04,0,1.55,.86]],[['G',1.2,.62,.02,0,1.55,.86]]);
-  return{hatch:{parts:hatch,hl:1.78,hw:.83,sw:[[.72,1.12],[-.72,1.12],[.72,-1.12],[-.72,-1.12]],wr:.29,wt:.26,acc:17,top:33,vmax:12,dash:[1.44,.2,.3,0,.98,.6],door:{x:-.817,z:.74,L:1.05,y:.66,h:.58,top:1.72,ci:.06}},
-    sedan:{parts:sedan,hl:2.02,hw:.88,sw:[[.78,1.3],[-.78,1.3],[.78,-1.3],[-.78,-1.3]],wr:.3,wt:.28,acc:19,top:38,vmax:99,seat:{x:-.42,y:.08,z:-.12,s:.72},dash:[1.5,.2,.3,0,.98,.62],door:{x:-.867,z:.79,L:1.1,y:.62,h:.54,top:1.61,ci:.08}},
+  return{hatch:{parts:hatch,hl:1.78,hw:.83,sw:[[.72,1.12],[-.72,1.12],[.72,-1.12],[-.72,-1.12]],wr:.29,wt:.26,acc:17,top:33,vmax:12,dash:[1.44,.2,.3,0,.98,.6],door:{x:-.817,z:.74,L:1.05,y:.66,h:.58,top:1.72,ci:.06,gy:1.36,gh:.6}},
+    sedan:{parts:sedan,hl:2.02,hw:.88,sw:[[.78,1.3],[-.78,1.3],[.78,-1.3],[-.78,-1.3]],wr:.3,wt:.28,acc:19,top:38,vmax:99,seat:{x:-.42,y:.08,z:-.12,s:.72},dash:[1.5,.2,.3,0,.98,.62],door:{x:-.867,z:.79,L:1.1,y:.62,h:.54,top:1.61,ci:.08,gy:1.27,gh:.62}},
     auto:{parts:auto,hl:1.32,hw:.68,sw:[[.22,1.15],[-.22,1.15],[.6,-.85],[-.6,-.85]],wr:.25,wt:.2,acc:8,top:12.5,vmax:10.5,three:true,seat:{x:0,y:.29,z:.23,s:.72}}}})();
 const CMG={},CMAT={K:M(0x2a2a2a),H:new THREE.MeshLambertMaterial({color:0xfff6c0,emissive:0x777755}),T:M(0xaa1111),R:M(0xb9bec4),Y:M(0xf2c230),N:M(0x2e8b3e),S:M(0x3a2e28)};
 function cmGeo(model,part){const k=model+'|'+part;if(CMG[k])return CMG[k];const P=CMOD[model].parts,L=part==='lo'?P.both.concat(P.lo):P.both.concat(P.hi),by={};
@@ -899,7 +901,8 @@ function makeModelCar(x,z,h,model){const D=CMOD[model],g=new THREE.Group(),col=m
   if(model!=='auto'){const sm=new THREE.Mesh(CARG.seats,SEATM);hi.add(sm);const dk=new THREE.Mesh(geo(D.dash[0],D.dash[1],D.dash[2]),DASHM);dk.position.set(D.dash[3],D.dash[4],D.dash[5]);hi.add(dk);
     const sw=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.04,10),DASHM);sw.position.set(-.42,1.08,.34);sw.rotation.x=Math.PI/2-.35;hi.add(sw)}
   let door=null;if(D.door){const d=D.door;door=new THREE.Group();door.position.set(d.x,0,d.z);hi.add(door);const p=new THREE.Mesh(geo(.014,d.h,d.L),BM);p.position.set(0,d.y,-d.L/2);door.add(p);
-    const fr=new THREE.Mesh(geo(.03,.045,d.L-.1),BM);fr.position.set(d.ci,d.top-.03,-d.L/2);door.add(fr);const hd=new THREE.Mesh(geo(.02,.04,.16),M(0x222222));hd.position.set(-.012,d.y+.12,-d.L+.2);door.add(hd)}
+    const fr=new THREE.Mesh(geo(.03,.045,d.L-.1),BM);fr.position.set(d.ci,d.top-.03,-d.L/2);door.add(fr);const hd=new THREE.Mesh(geo(.02,.04,.16),M(0x222222));hd.position.set(-.012,d.y+.12,-d.L+.2);door.add(hd);const gl=new THREE.Mesh(geo(.02,d.gh,d.L-.1),GLASSM);gl.position.set(d.ci+.02,d.gy,-d.L/2-.03);gl.renderOrder=2;door.add(gl);
+    const inr=new THREE.Mesh(geo(.03,d.h,d.L-.04),M(0x3b3b3b));inr.position.set(.022,d.y,-d.L/2);door.add(inr)}
   const wheels=[],W=D.sw,WM=M(0x161616);if(D.three){const f=new THREE.Mesh(geo(D.wt,D.wr*2,D.wr*2),WM);f.position.set(0,D.wr,W[0][1]);f.userData.y0=D.wr;g.add(f);wheels.push(f,f);
       for(const w of W.slice(2)){const m=new THREE.Mesh(geo(D.wt,D.wr*2,D.wr*2),WM);m.position.set(w[0],D.wr,w[1]);m.userData.y0=D.wr;m.castShadow=true;g.add(m);wheels.push(m)}}
     else for(const w of W){const m=new THREE.Mesh(geo(D.wt,D.wr*2,D.wr*2),WM);m.position.set(w[0],D.wr,w[1]);m.userData.y0=D.wr;m.castShadow=true;g.add(m);wheels.push(m)}

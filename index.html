@@ -2425,14 +2425,15 @@ function crowd(dt){crushCheck();const L=[];for(const p of peds)if(upright(p))L.p
 // where it is, so a crooked take-off rolls the car, one wheel off a ramp's edge tips it, and it lands on whichever wheel gets there first
 const CPH={k:110,d:14,rest:.12,stop:.3,g:22,Ip:3.3,Ir:1.0};
 function carPhys(c,dt){const W=c.sw||SUSP_W.car,co=Math.cos(c.h),si=Math.sin(c.h);if(c.pp===undefined){c.pp=0;c.pr=0;c.wp=0;c.wr=0}if(c.wp===undefined){c.wp=0;c.wr=0}c.vy=c.vy||0;c.y=c.y||0;
-  const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n;let contact=0,hitV=0;c.wg=c.wg||[0,0,0,0];
+  const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n;let contact=0,hitV=0;c.wg=c.wg||[0,0,0,0];c.pen=c.pen||[0,0,0,0];
   for(let s=0;s<n;s++){let F=0,Tp=0,Tr=0;contact=0;const cp=Math.cos(c.pp),cr=Math.cos(c.pr),sp=Math.sin(c.pp),sr=Math.sin(c.pr);
     for(let i=0;i<W.length;i++){const[lx,lz]=W[i],wx=c.x+co*lx+si*lz,wz=c.z-si*lx+co*lz,wy=c.y+lz*sp+lx*sr;
       const g=Math.max(groundAt(wx,wz,wy+.25,.6,true),kerbH(wx,wz),0);c.wg[i]=g;const pen=g-wy+CPH.rest;
-      if(pen>0){contact++;const v=c.vy+lz*c.wp*cp+lx*c.wr*cr;let f=CPH.k*pen-CPH.d*v;if(pen>CPH.stop){f+=(pen-CPH.stop)*900-Math.min(0,v)*40;if(v<-4)hitV=Math.max(hitV,-v)}f=Math.max(0,f);F+=f;Tp+=f*lz;Tr+=f*lx}}
+      if(pen<=0)c.pen[i]=pen;if(pen>0){contact++;const v=c.vy+lz*c.wp*cp+lx*c.wr*cr;c.pen[i]=pen;let f=CPH.k*pen-CPH.d*v;if(pen>CPH.stop){f+=(pen-CPH.stop)*600-Math.min(0,v)*30;if(v<-4)hitV=Math.max(hitV,-v)}f=Math.max(0,f);F+=f;Tp+=f*lz;Tr+=f*lx}}
     // in the air you can tip it a little: W/S nose down/up, A/D roll
+    if(!contact){const tgt=clamp(Math.atan2(c.vy,Math.max(Math.abs(c.speed),6))*.6,-.45,.45);c.wp+=((tgt-c.pp)*2.4-c.wp*1.6)*h}
     if(!contact&&c===P.car){const ip=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0),ir=(K.KeyA||K.ArrowLeft?1:0)-(K.KeyD||K.ArrowRight?1:0);c.wp+=ip*1.1*h;c.wr+=ir*1.5*h}
-    c.vy+=(F-CPH.g)*h;c.wp+=(Tp/CPH.Ip)*h;c.wr+=(Tr/CPH.Ir)*h;const ad=contact?.9:.05;c.wp-=c.wp*ad*h;c.wr-=c.wr*ad*h;
+    c.vy+=(F-CPH.g)*h;c.wp+=(Tp/CPH.Ip)*h;c.wr+=(Tr/CPH.Ir)*h;const ad=contact?2.6:.05;c.wp-=c.wp*ad*h;c.wr-=c.wr*ad*h;
     c.y+=c.vy*h;c.pp+=c.wp*h;c.pr+=c.wr*h}
   c.grip=contact/W.length;
   const wasAir=(c.air||0)>0;if(contact===0)c.air=(c.air||0)+dt;else{if(wasAir&&c===P.car){if(c.air>.25)audLand(Math.max(hitV,4));if(hitV>20){P.hp-=Math.round((hitV-20)*2);P.hurt=.3}if(c.air>.9)banner('STUNT!','Air time '+c.air.toFixed(1)+' s'+(Math.abs(c.pr)>.5?' · rolled':''),'#ffcc2e')}c.air=0}

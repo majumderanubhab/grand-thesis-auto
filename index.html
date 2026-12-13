@@ -132,17 +132,17 @@ const GC=new Map();const geo=(w,h,d)=>{const k=w+','+h+','+d;if(!GC.has(k))GC.se
 
 // ---------- game layout: three walled campuses and a connected, named road network (inspired by the IISc map, simplified for play)
 const CAMPUS=[
- {name:'Main Campus',p:[[-378,-890],[-210,-890],[-20,-720],[520,-680],[520,-380],[618,-380],[620,642],[300,665],[-25,661],[-96,638],[-296,558],[-326,541],[-628,370],[-517.8,150],[-457,149],[-366,-100],[-362,-600]]},
+ {name:'Main Campus',p:[[-378,-890],[-210,-890],[-20,-720],[520,-680],[520,-380],[618,-380],[620,642],[300,665],[-25,661],[-96.5,644.6],[-295.2,565.1],[-324.5,548.5],[-414.5,496.5],[-625.7,375.5],[-522.5,159.9],[-461.9,149.8],[-366,-100],[-362,-600]]},
  {name:'KV Campus',p:[[-805,135],[-690,135],[-690,150],[-542.2,150],[-644.8,364.6],[-780,288.8],[-780,240],[-805,240]]},
- {name:'Gymkhana',p:[[-839,277],[-331,568.1],[-331,616],[-691.4,730],[-839,392.7]]},
+ {name:'Gymkhana',p:[[-826,284.4],[-331,568.1],[-331,616],[-691.4,730],[-831.4,410],[-839,380],[-839,297]]},
  {name:'South Campus',p:[[130,701],[500,684],[505,750],[365,765],[350,885],[290,895],[130,790]]}];
 const ROADS=[
- {n:'Ramaiah Road',k:5,p:[[-395,-960],[-390,-855],[-378,-600],[-382,-300],[-382,-100],[-470,140],[-530,150],[-534.84,160],[-553.96,200],[-580.25,255],[-640,380]]},
+ {n:'Ramaiah Road',k:5,p:[[-395,-960],[-390,-855],[-378,-600],[-382,-300],[-382,-100],[-470,140],[-530,150],[-553.96,200],[-580.25,255],[-640,380]]},
  {n:'Raman Road',k:5,p:[[-850,259.67],[-790,294.05],[-640,380],[-420,506],[-330,558],[-300,575],[-100,655],[20,688],[160,684],[250,679],[380,674],[650,660],[850,655]]},
  {n:'BEL Road',k:5,p:[[650,-960],[650,-650],[650,660],[650,980]]},
  {n:'Ring Road',k:5,p:[[-850,-960],[-395,-960],[650,-960],[850,-960]]},
  {n:'Ring Road',k:5,p:[[-850,980],[-594,980],[322,980],[650,980],[850,980]]},
- {n:'Ring Road',k:5,p:[[-850,-960],[-850,160],[-850,259.67],[-850,395],[-850,980]]},
+ {n:'Ring Road',k:5,p:[[-850,-960],[-850,259.67],[-850,395],[-850,980]]},
  {n:'Eighth Main Road',k:5,p:[[-850,395],[-594,980]]},
  {n:'Ring Road',k:5,p:[[850,-960],[850,655],[850,980]]},
  {n:'Gulmohar Marg',k:3,p:[[60,-690],[60,-300],[45,-120],[20,40],[20,255],[20,480],[20,688]]},
@@ -161,17 +161,17 @@ const ROADS=[
  {n:'Hostel Road',k:4,p:[[-300,40],[-330,255],[-330,480]]},
  {n:'Auditorium Road',k:3,p:[[250,679],[272,735],[300,760],[322,895],[322,980]]},
  {n:'Management Road',k:4,p:[[380,674],[380,720],[300,760]]},
- {n:'KV Road',k:4,p:[[-850,160],[-790,160],[-700,160],[-534.84,160]]},
- {n:'KV Hostel Road',k:4,p:[[-790,200],[-715,200],[-700,200],[-553.96,200]]},
- {n:'KV Lane',k:4,p:[[-790,160],[-790,200]]},{n:'KV Lane',k:4,p:[[-700,160],[-700,200]]},{n:'School Drive',k:4,p:[[-715,200],[-715,220]]},
+ {n:'KV Road',k:4,p:[[-790,157],[-700,157],[-575,157]]},
+ {n:'KV Hostel Road',k:4,p:[[-790,200],[-715,200],[-700,200],[-575,200],[-553.96,200]]},
+ {n:'KV Lane',k:4,p:[[-790,157],[-790,200]]},{n:'KV Lane',k:4,p:[[-700,157],[-700,200]]},{n:'KV Lane',k:4,p:[[-575,157],[-575,200]]},{n:'School Drive',k:4,p:[[-715,200],[-715,220]]},
  {n:'Gymkhana Road',k:4,p:[[-790,294.05],[-790,312.05],[-703,361.9],[-470,495.41],[-470,503],[-470,530],[-420,530],[-420,506]]},
- {n:'Casuarina Marg',k:4,p:[[-703,361.9],[-703,416],[-703,450],[-703,540]]},{n:'Casuarina Marg',k:4,p:[[-703,416],[-727,416]]},{n:'Casuarina Marg',k:4,p:[[-703,450],[-727,450]]},
- {n:'Stadium Road',k:4,p:[[-470,503],[-565,503],[-589,560],[-589,647]]}];
+ {n:'Casuarina Marg',k:4,p:[[-703,361.9],[-703,416],[-703,450],[-703,540]]},{n:'Casuarina Marg',k:4,p:[[-703,416],[-727,416]]},{n:'Casuarina Marg',k:4,p:[[-703,450],[-722,450]]},
+ {n:'Stadium Road',k:4,p:[[-470,503],[-565,503],[-589,560],[-589,641]]}];
 const STRIP={x0:660,x1:772,z0:-748,z1:-560};
 // the airfield east of Aerospace Engineering: airstrip (N-S), helipad, taxiway, path from the campus road, windsock, drone shed
 const AIRF={rx:-162,z0:-660,z1:-470,rw:9,hx:-212,hz:-603,hs:13,px:-245,sock:[-145,-640],shed:[-140,-612,-118,-594]};
 function inAirf(x,z,m=0){const A=AIRF;return(Math.abs(x-A.rx)<A.rw+4+m&&z>A.z0-6-m&&z<A.z1+6+m)||(Math.abs(x-A.hx)<A.hs+3+m&&Math.abs(z-A.hz)<A.hs+3+m)||(x>A.hx&&x<A.rx&&Math.abs(z-A.hz)<6+m)||(x>A.px-m&&x<A.hx&&Math.abs(z-A.hz)<3+m)||(x>A.shed[0]-4-m&&x<A.shed[2]+4+m&&z>A.shed[1]-4-m&&z<A.shed[3]+4+m)||Math.hypot(x-A.sock[0],z-A.sock[1])<4+m}// New BEL Road strip opposite the New BEL Road Gate
-const GAR={x0:598,z0:476,x1:612,z1:496,ax0:573,az0:478,az1:494,bx0:588,bx1:610,bz0:502,bz1:532,door:[596,486],bays:[[599,507],[599,517],[599,527]],on:false,built:[],NITRO:6};// Tinkering Garage, north of Mechanical Engineering
+const GAR={x0:598,z0:476,x1:612,z1:496,ax0:578,az0:478,az1:494,bx0:588,bx1:610,bz0:502,bz1:532,door:[596,486],bays:[[599,507],[599,517],[599,527]],on:false,built:[],NITRO:6};// Tinkering Garage, north of Mechanical Engineering
 function inGar(x,z,m=0){return(x>GAR.ax0-m&&x<GAR.x1+2+m&&z>GAR.z0-2-m&&z<GAR.z1+2+m)||(x>GAR.bx0-m&&x<GAR.bx1+m&&z>GAR.bz0-2-m&&z<GAR.bz1+m)}
 const SPORT={cricket:{x:-522,z:586,rx:62,rz:72},football:{x:-644.5,z:470.5,w:89,d:55},hockey:{x:-640,z:533,w:90,d:50},tennis:{x:-559.5,z:479,w:39,d:36},kvground:[[-665,222],[-580,222],[-634,335],[-665,335]]};
 const RES=(()=>{const C=SPORT.cricket,o=[];for(let i=0;i<32;i++){const a=i/32*Math.PI*2;o.push([C.x+(C.rx+2)*Math.cos(a),C.z+(C.rz+2)*Math.sin(a)])}
@@ -186,7 +186,7 @@ const RTOE=3.5,rampProf=(r,a)=>{const s=r.h/(r.len-RTOE/2);return a<RTOE?s*a*a/(
 function rampH(x,z){let g=-1;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>=0&&a<=r.len&&Math.abs(b)<=r.w/2)g=Math.max(g,rampProf(r,a))}return g}
 const RW={3:9,4:7,5:14},FP=3,laneOff=e=>e.k===5?3.6:e.k===3?2.3:1.8;
 const GATES=[['Main Gate',20,674,1],['Service Gate',160,668,0],['West Gate',-366,-300,0],['North Gate',-376,-855,0],['East Gate',520,-646,0],['South-West Gate',-568,255,0],
- ['KV Gate',-553.96,200,0],['KV North Gate',-534.84,160,0],['KV West Gate',-805,160,0],['Gymkhana Gate',-420,517.06,0],['Gymkhana West Gate',-790,305.05,0],['Auditorium Gate',252,696,0],['South-East Gate',380,690,0],['Temple Gate',320,890,0]];
+ ['KV Gate',-553.96,200,0],['Gymkhana Gate',-420,517.06,0],['Gymkhana West Gate',-790,305.05,0],['Auditorium Gate',252,696,0],['South-East Gate',380,690,0],['Temple Gate',320,890,0]];
 const GRASSY=[[[-840,135],[-805,135],[-805,240],[-780,240],[-780,288.8],[-840,255]],[[-840,445],[-840,973],[-609,973]]];
 const GREENS=[[[-765,404],[-727,404],[-727,436],[-765,436]],[[28,50],[152,50],[152,246],[28,246]],[[300,-330],[465,-355],[470,-120],[420,-80],[330,-200]]];
 const PLAYG=[];
@@ -197,12 +197,13 @@ const PLAYG=[];
 // ground grid rasterised from the layout (0 city, 1 grass, 2 lawn, 3/4/5 road, 6 playground, 8 footpath)
 const CS=1.2,GX0=-900,GZ0=-1100,GW=1500,GH=1834,GX1=GX0+GW*CS,GZ1=GZ0+GH*CS;
 const cells=new Uint8Array(GW*GH);
-{const c=document.createElement('canvas');c.width=GW;c.height=GH;const g=c.getContext('2d');const U=([x,z])=>[(x-GX0)/CS,(z-GZ0)/CS];const col=i=>`rgb(${i*25},0,0)`;
- g.fillStyle=col(0);g.fillRect(0,0,GW,GH);const poly=(p,i)=>{g.fillStyle=col(i);g.beginPath();p.forEach((q,k)=>{const[u,v]=U(q);k?g.lineTo(u,v):g.moveTo(u,v)});g.closePath();g.fill()};
- for(const cp of CAMPUS)poly(cp.p,1);for(const p of GRASSY)poly(p,1);for(const p of GREENS)poly(p,2);for(const p of RES)poly(p,6);for(const[x,z,a,b]of PLAYG){g.fillStyle=col(6);g.beginPath();g.ellipse((x-GX0)/CS,(z-GZ0)/CS,a/CS,b/CS,0,0,7);g.fill()}
- g.lineCap=g.lineJoin='round';const line=(r,w,i)=>{g.strokeStyle=col(i);g.lineWidth=w/CS;g.beginPath();r.p.forEach((q,k)=>{const[u,v]=U(q);k?g.lineTo(u,v):g.moveTo(u,v)});g.stroke()};
- for(const r of ROADS)line(r,RW[r.k]+2*FP,8);for(const r of ROADS)line(r,RW[r.k],r.k);
- const d=g.getImageData(0,0,GW,GH).data;for(let k=0;k<GW*GH;k++)cells[k]=Math.round(d[k*4]/25)}
+{const c=document.createElement('canvas');c.width=GW;c.height=GH;const g=c.getContext('2d',{willReadFrequently:true});const U=([x,z])=>[(x-GX0)/CS,(z-GZ0)/CS];const col=i=>`rgb(${i*25},0,0)`;
+ const layer=(cls,draw)=>{g.clearRect(0,0,GW,GH);g.fillStyle=g.strokeStyle='#fff';draw();const d=g.getImageData(0,0,GW,GH).data;for(let k=0;k<GW*GH;k++)if(d[k*4+3]>=128)cells[k]=cls};
+ const poly=p=>{g.beginPath();p.forEach((q,k)=>{const[u,v]=U(q);k?g.lineTo(u,v):g.moveTo(u,v)});g.closePath();g.fill()};
+ g.lineCap=g.lineJoin='round';const line=(r,w)=>{g.lineWidth=w/CS;g.beginPath();r.p.forEach((q,k)=>{const[u,v]=U(q);k?g.lineTo(u,v):g.moveTo(u,v)});g.stroke()};
+ layer(1,()=>{for(const cp of CAMPUS)poly(cp.p);for(const p of GRASSY)poly(p)});layer(2,()=>{for(const p of GREENS)poly(p)});
+ layer(6,()=>{for(const p of RES)poly(p);for(const[x,z,a,b]of PLAYG){g.beginPath();g.ellipse((x-GX0)/CS,(z-GZ0)/CS,a/CS,b/CS,0,0,7);g.fill()}});
+ layer(8,()=>{for(const r of ROADS)line(r,RW[r.k]+2*FP)});for(const k of[5,3,4])layer(k,()=>{for(const r of ROADS)if(r.k===k)line(r,RW[r.k])})}
 const cellAt=(x,z)=>{const i=Math.floor((x-GX0)/CS),j=Math.floor((z-GZ0)/CS);return i<0||j<0||i>=GW||j>=GH?0:cells[j*GW+i]};
 const isRoad=v=>v===3||v===4||v===5;
 // ===================== Jubilee Gardens (14 acres, north-east corner): Acacia plantation, evergreen patch, scrub, Centenary Pond (2008), nature trail =====================
@@ -368,11 +369,11 @@ const KVG=(()=>{const R=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
  const block=(x0,x1,z0,z1,n,tower)=>{const W=x1-x0,Dp=z1-z0,cz=(z0+z1)/2;let gaps=Array(n-1).fill((W-n*WW)/(n-1));if(tower){const o=(W-n*WW-8)/(n-2);gaps=gaps.map((_,i)=>i===n/2-1?8:o)}
    let x=x0;const wx=[];for(let i=0;i<n;i++){wx.push(x+WW/2);x+=WW;if(i<n-1){const gx=x+gaps[i]/2;
      if(!(tower&&i===n/2-1))bx(gaps[i]+.4,LINK,Dp-5,gx,0,cz,'link');
-     else{bx(gaps[i]+.6,F+5,Dp-2,gx,0,cz,'tower');bx(gaps[i]+1.2,.6,Dp-1.4,gx,F+5,cz,null,WHT);cupola(gx,F+5.6,cz);const pz=z1+3.5;bx(20,10,7,gx,0,pz,'podium');bx(20.6,.6,7.6,gx,10,pz,null,WHT);bx(4,3.6,.3,gx,0,pz+3.55,null,DRK);addPoly(R(gx-10,z1,gx+10,z1+7),10.6)}
+     else{bx(gaps[i]+.6,F+5,Dp-2,gx,0,cz,'tower');bx(gaps[i]+1.2,.6,Dp-1.4,gx,F+5,cz,null,WHT);cupola(gx,F+5.6,cz);const pz=z1+2.5;bx(20,10,5,gx,0,pz,'podium');bx(20.6,.6,5.6,gx,10,pz,null,WHT);bx(4,3.6,.3,gx,0,pz+2.55,null,DRK);addPoly(R(gx-10,z1,gx+10,z1+5),10.6)}
      x+=gaps[i]}}
    for(const c of wx){bx(WW,F,Dp,c,0,cz,'tower');bx(WW+.5,.6,Dp+.5,c,F,cz,null,WHT);gable(WW,Dp,c,F+.6,cz)}
    const p=R(x0,z0,x1,z1);addPoly(p,F+.6);reg('Hostel Block '+'ABCD'[bi++],[],'nonac',p,F,F+(tower?17:7))};
- block(-782,-752,166,194,2,false);block(-745,-708,166,186,3,false);block(-692,-636,168,188,4,true);block(-626,-572,168,188,4,false);
+ block(-782,-752,166,194,2,false);block(-745,-708,166,186,3,false);block(-692,-636,168,188,4,true);block(-626,-584,168,188,3,false);
  // Kendriya Vidyalaya: four three-storey wings round an open courtyard; the north wing has a gateway under its upper floors, facing the school drive
  {const x0=-758,x1=-672,z0=220,z1=275,T=14,h=15,gx=-715,gw=6,pc=(p,hh)=>addPoly(p,hh);
   bx(x1-x0,h,T,(x0+x1)/2,0,z1-T/2,'school');pc(R(x0,z1-T,x1,z1),h);
@@ -625,7 +626,9 @@ function gate(px,pz,ux,uz,gw,name,grand,inx,inz){GATEP.push({name,x:px,z:pz,ux,u
   const tex=signTex(grand?'ICONIC INSTITUTE OF SCIENCE':name.toUpperCase(),grand?'Main Gate':null);
   for(const s of[1,-1]){const pl=new THREE.Mesh(new THREE.PlaneGeometry(gw*.92,grand?1.9:1.1),new THREE.MeshLambertMaterial({map:tex}));pl.position.set(px+inx*s*.73,ph-bh/2+(grand?.4:0),pz+inz*s*.73);pl.rotation.y=Math.atan2(inx*s,inz*s);scene.add(pl)}
   // guard booth with a tiled roof, just inside
-  const bx=px+ux*(off+pw/2+(grand?9:3.2))+inx*5,bz=pz+uz*(off+pw/2+(grand?9:3.2))+inz*5,bp=[[bx-ux*1.6-inx*1.6,bz-uz*1.6-inz*1.6],[bx+ux*1.6-inx*1.6,bz+uz*1.6-inz*1.6],[bx+ux*1.6+inx*1.6,bz+uz*1.6+inz*1.6],[bx-ux*1.6+inx*1.6,bz-uz*1.6+inz*1.6]];
+  let bx,bz;{const a=off+pw/2+(grand?9:3.2),clr=(x,z)=>{for(const[dx,dz]of[[0,0],[2,2],[2,-2],[-2,2],[-2,-2]]){const v=cellAt(x+dx,z+dz);if(v===3||v===4||v===5||v===8)return false}return!solidAt(x,z,2.4)};
+   const C=[];for(const d of[5,3,8])for(const s of[1,-1])C.push([px+ux*s*a+inx*d,pz+uz*s*a+inz*d]);[bx,bz]=C.find(([x,z])=>clr(x,z))||C[0]}
+  const bp=[[bx-ux*1.6-inx*1.6,bz-uz*1.6-inz*1.6],[bx+ux*1.6-inx*1.6,bz+uz*1.6-inz*1.6],[bx+ux*1.6+inx*1.6,bz+uz*1.6+inz*1.6],[bx-ux*1.6+inx*1.6,bz-uz*1.6+inz*1.6]];
   ex(bp,0,3,XM.plaster,FLAT);tileRoof(bp,3,.5);addPoly(bp,3);
   // raised boom barrier
   const pv=new THREE.Group();pv.position.set(px+ux*(gw/2-.6)+inx*2,1.1,pz+uz*(gw/2-.6)+inz*2);pv.rotation.y=ry;scene.add(pv);const post=new THREE.Mesh(geo(.5,1.2,.5),M(0x333333));post.position.y=-.5;pv.add(post);
@@ -642,11 +645,11 @@ for(const c of CAMPUS){const p=c.p,n=p.length;for(let i=0;i<n;i++){const[ax,az]=
 // ---------- Gymkhana grounds, open as at IISc: cricket ground, football ground, second (hockey) ground, two tennis courts; the KV school ground's basketball court
 {const C=SPORT.cricket,FB=SPORT.football,HK=SPORT.hockey,TN=SPORT.tennis;
  const white=M(0xf4f4f0);
- const plane=(tex,x,z,w,d,y=.12,rot=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m.rotation.set(-Math.PI/2,0,rot);m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m};
+ const plane=(tex,x,z,w,d,y=.12,rot=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({map:tex,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m.rotation.set(-Math.PI/2,0,rot);m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m};
  const cnv=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t};
  const box=(x,y,z,w,h,d,m,ry=0)=>{const b=new THREE.Mesh(geo(+w.toFixed(2),+h.toFixed(2),+d.toFixed(2)),m);b.position.set(x,y+h/2,z);b.rotation.y=ry;b.castShadow=b.receiveShadow=true;scene.add(b);return b};
  // --- cricket: mown stripes, boundary rope, 30-yard circle, pitch with creases; two sight screens behind the bowlers' ends
- plane(cnv(512,580,(g,w,h)=>{for(let i=0;i<16;i++){g.fillStyle=i%2?'#5fa443':'#6cb34d';g.fillRect(i*w/16,0,w/16,h)}g.strokeStyle='#ffffff';g.lineWidth=5;g.beginPath();g.ellipse(w/2,h/2,w/2-6,h/2-6,0,0,7);g.stroke();
+ plane(cnv(512,580,(g,w,h)=>{g.save();g.beginPath();g.ellipse(w/2,h/2,w/2-1,h/2-1,0,0,7);g.clip();for(let i=0;i<16;i++){g.fillStyle=i%2?'#5fa443':'#6cb34d';g.fillRect(i*w/16,0,w/16,h)}g.restore();g.strokeStyle='#ffffff';g.lineWidth=5;g.beginPath();g.ellipse(w/2,h/2,w/2-6,h/2-6,0,0,7);g.stroke();
    g.setLineDash([10,10]);g.lineWidth=2;g.beginPath();g.ellipse(w/2,h/2,w*.26,h*.29,0,0,7);g.stroke();g.setLineDash([]);
    const pw=w*.03,ph=h*.14;g.fillStyle='#d6c08a';g.fillRect(w/2-pw/2*1.6,h/2-ph/2,pw*1.6,ph);g.fillStyle='#fff';for(const s of[-1,1]){g.fillRect(w/2-pw,h/2+s*ph*.4,pw*2,2)}}),C.x,C.z,C.rx*2,C.rz*2,.11);
  for(const s of[-1,1]){const sx=C.x,sz=C.z+s*10;for(const o of[-.4,0,.4])box(sx+o,0,sz,.12,.9,.12,white)}// stumps

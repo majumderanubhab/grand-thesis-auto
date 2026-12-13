@@ -132,16 +132,18 @@ const GC=new Map();const geo=(w,h,d)=>{const k=w+','+h+','+d;if(!GC.has(k))GC.se
 
 // ---------- game layout: three walled campuses and a connected, named road network (inspired by the IISc map, simplified for play)
 const CAMPUS=[
- {name:'Main Campus',p:[[-378,-890],[-210,-890],[-20,-720],[520,-680],[520,-380],[618,-380],[620,642],[300,665],[-25,661],[-96,638],[-296,558],[-326,541],[-619,375],[-575,300],[-457,149],[-366,-100],[-362,-600]]},
- {name:'Sports Campus',p:[[-740,131],[-483,131],[-533,191],[-579,246],[-661,385],[-338,572],[-308,589],[-330,660],[-560,700],[-720,610],[-740,430]]},
+ {name:'Main Campus',p:[[-378,-890],[-210,-890],[-20,-720],[520,-680],[520,-380],[618,-380],[620,642],[300,665],[-25,661],[-96,638],[-296,558],[-326,541],[-628,370],[-517.8,150],[-457,149],[-366,-100],[-362,-600]]},
+ {name:'KV Campus',p:[[-805,135],[-690,135],[-690,150],[-542.2,150],[-644.8,364.6],[-780,288.8],[-780,240],[-805,240]]},
+ {name:'Gymkhana',p:[[-839,277],[-331,568.1],[-331,616],[-691.4,730],[-839,392.7]]},
  {name:'South Campus',p:[[130,701],[500,684],[505,750],[365,765],[350,885],[290,895],[130,790]]}];
 const ROADS=[
- {n:'Ramaiah Road',k:5,p:[[-395,-960],[-390,-855],[-378,-600],[-382,-300],[-382,-100],[-470,140],[-520,200],[-566,255],[-640,380]]},
- {n:'Raman Road',k:5,p:[[-640,380],[-420,506],[-330,558],[-300,575],[-100,655],[20,688],[160,684],[250,679],[380,674],[650,660],[850,655]]},
+ {n:'Ramaiah Road',k:5,p:[[-395,-960],[-390,-855],[-378,-600],[-382,-300],[-382,-100],[-470,140],[-530,150],[-534.84,160],[-553.96,200],[-580.25,255],[-640,380]]},
+ {n:'Raman Road',k:5,p:[[-850,259.67],[-790,294.05],[-640,380],[-420,506],[-330,558],[-300,575],[-100,655],[20,688],[160,684],[250,679],[380,674],[650,660],[850,655]]},
  {n:'BEL Road',k:5,p:[[650,-960],[650,-650],[650,660],[650,980]]},
  {n:'Ring Road',k:5,p:[[-850,-960],[-395,-960],[650,-960],[850,-960]]},
- {n:'Ring Road',k:5,p:[[-850,980],[322,980],[650,980],[850,980]]},
- {n:'Ring Road',k:5,p:[[-850,-960],[-850,980]]},
+ {n:'Ring Road',k:5,p:[[-850,980],[-594,980],[322,980],[650,980],[850,980]]},
+ {n:'Ring Road',k:5,p:[[-850,-960],[-850,160],[-850,259.67],[-850,395],[-850,980]]},
+ {n:'Eighth Main Road',k:5,p:[[-850,395],[-594,980]]},
  {n:'Ring Road',k:5,p:[[850,-960],[850,655],[850,980]]},
  {n:'Gulmohar Marg',k:3,p:[[60,-690],[60,-300],[45,-120],[20,40],[20,255],[20,480],[20,688]]},
  {n:'Tala Marg',k:3,p:[[160,-330],[160,30],[160,200],[160,255],[160,385],[160,480],[160,530],[160,684]]},
@@ -150,7 +152,7 @@ const ROADS=[
  {n:'West Road',k:3,p:[[-390,-855],[-330,-855],[-320,-640],[-330,-300],[-320,-100],[-300,40]]},
  {n:'East Road',k:3,p:[[480,-645],[480,-370],[560,-320],[570,40],[570,200],[570,385],[570,530]]},
  {n:'Central Avenue',k:3,p:[[-300,40],[-170,40],[20,40],[160,30],[570,40]]},
- {n:'Amra Marg',k:3,p:[[-566,255],[-470,255],[-330,255],[-170,255],[20,255],[160,255]]},
+ {n:'Amra Marg',k:3,p:[[-580.25,255],[-470,255],[-330,255],[-170,255],[20,255],[160,255]]},
  {n:'Silver Oak Marg',k:4,p:[[160,200],[570,200]]},
  {n:'Badam Marg',k:4,p:[[160,385],[570,385]]},
  {n:'Mahogany Marg',k:4,p:[[160,530],[570,530]]},
@@ -159,34 +161,37 @@ const ROADS=[
  {n:'Hostel Road',k:4,p:[[-300,40],[-330,255],[-330,480]]},
  {n:'Auditorium Road',k:3,p:[[250,679],[272,735],[300,760],[322,895],[322,980]]},
  {n:'Management Road',k:4,p:[[380,674],[380,720],[300,760]]},
- {n:'Gymkhana Road',k:3,p:[[-420,506],[-420,553]]},
- {n:'Gymkhana Road',k:3,p:[[-345,596],[-420,553],[-500,507],[-584,458]]},
- {n:'Stadium Road',k:4,p:[[-345,596],[-385,612],[-422,624],[-433,643],[-449,659],[-469,670],[-491,675],[-514,674],[-537,668],[-556,656],[-571,639],[-580,619],[-583,598],[-584,560],[-584,458]]},
- {n:'School Road',k:4,p:[[-584,458],[-640,430],[-705,360],[-660,220],[-520,200]]}];
+ {n:'KV Road',k:4,p:[[-850,160],[-790,160],[-700,160],[-534.84,160]]},
+ {n:'KV Hostel Road',k:4,p:[[-790,200],[-715,200],[-700,200],[-553.96,200]]},
+ {n:'KV Lane',k:4,p:[[-790,160],[-790,200]]},{n:'KV Lane',k:4,p:[[-700,160],[-700,200]]},{n:'School Drive',k:4,p:[[-715,200],[-715,220]]},
+ {n:'Gymkhana Road',k:4,p:[[-790,294.05],[-790,312.05],[-703,361.9],[-470,495.41],[-470,503],[-470,530],[-420,530],[-420,506]]},
+ {n:'Casuarina Marg',k:4,p:[[-703,361.9],[-703,416],[-703,450],[-703,540]]},{n:'Casuarina Marg',k:4,p:[[-703,416],[-727,416]]},{n:'Casuarina Marg',k:4,p:[[-703,450],[-727,450]]},
+ {n:'Stadium Road',k:4,p:[[-470,503],[-565,503],[-589,560],[-589,647]]}];
 const STRIP={x0:660,x1:772,z0:-748,z1:-560};
 // the airfield east of Aerospace Engineering: airstrip (N-S), helipad, taxiway, path from the campus road, windsock, drone shed
 const AIRF={rx:-162,z0:-660,z1:-470,rw:9,hx:-212,hz:-603,hs:13,px:-245,sock:[-145,-640],shed:[-140,-612,-118,-594]};
 function inAirf(x,z,m=0){const A=AIRF;return(Math.abs(x-A.rx)<A.rw+4+m&&z>A.z0-6-m&&z<A.z1+6+m)||(Math.abs(x-A.hx)<A.hs+3+m&&Math.abs(z-A.hz)<A.hs+3+m)||(x>A.hx&&x<A.rx&&Math.abs(z-A.hz)<6+m)||(x>A.px-m&&x<A.hx&&Math.abs(z-A.hz)<3+m)||(x>A.shed[0]-4-m&&x<A.shed[2]+4+m&&z>A.shed[1]-4-m&&z<A.shed[3]+4+m)||Math.hypot(x-A.sock[0],z-A.sock[1])<4+m}// New BEL Road strip opposite the New BEL Road Gate
 const GAR={x0:598,z0:476,x1:612,z1:496,ax0:573,az0:478,az1:494,bx0:588,bx1:610,bz0:502,bz1:532,door:[596,486],bays:[[599,507],[599,517],[599,527]],on:false,built:[],NITRO:6};// Tinkering Garage, north of Mechanical Engineering
 function inGar(x,z,m=0){return(x>GAR.ax0-m&&x<GAR.x1+2+m&&z>GAR.z0-2-m&&z<GAR.z1+2+m)||(x>GAR.bx0-m&&x<GAR.bx1+m&&z>GAR.bz0-2-m&&z<GAR.bz1+m)}
-const SPORT={cricket:{x:-500,z:598,rx:56,rz:50},football:{x:-655,z:501,w:92,d:54},hockey:{x:-655,z:557,w:84,d:50},tennis:{x:-688,z:425,w:30,d:18}};
-const RES=(()=>{const C=SPORT.cricket,o=[];for(let i=0;i<28;i++){const a=i/28*Math.PI*2;o.push([C.x+(C.rx+30)*Math.cos(a),C.z+(C.rz+30)*Math.sin(a)])}
-  const r=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];return[o,r(-726,440,-603,604),r(-707,413,-669,437),r(C.x-23,C.z-C.rz-24,C.x+23,C.z-C.rz+6)]})();
+const SPORT={cricket:{x:-522,z:586,rx:62,rz:72},football:{x:-644.5,z:470.5,w:89,d:55},hockey:{x:-640,z:533,w:90,d:50},tennis:{x:-559.5,z:479,w:39,d:36},kvground:[[-665,222],[-580,222],[-634,335],[-665,335]]};
+const RES=(()=>{const C=SPORT.cricket,o=[];for(let i=0;i<32;i++){const a=i/32*Math.PI*2;o.push([C.x+(C.rx+2)*Math.cos(a),C.z+(C.rz+2)*Math.sin(a)])}
+  const r=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]],F=SPORT.football,H=SPORT.hockey,T=SPORT.tennis;
+  return[o,r(F.x-F.w/2,F.z-F.d/2,F.x+F.w/2,F.z+F.d/2),r(H.x-H.w/2,H.z-H.d/2,H.x+H.w/2,H.z+H.d/2),r(T.x-T.w/2,T.z-T.d/2,T.x+T.w/2,T.z+T.d/2),SPORT.kvground]})();
 // stunt ramps: low end on the grass, high end just behind a stand's back wall
-const RAMPS=(()=>{const C=SPORT.cricket,o=[],mk=(tx,tz,ux,uz,len,h,w)=>{const x0=tx-ux*len,z0=tz-uz*len,nx=-uz,nz=ux,P=(a,b)=>[x0+ux*a+nx*b,z0+uz*a+nz*b];
+const RAMPS=(()=>{const o=[],mk=(tx,tz,ux,uz,len,h,w)=>{const x0=tx-ux*len,z0=tz-uz*len,nx=-uz,nz=ux,P=(a,b)=>[x0+ux*a+nx*b,z0+uz*a+nz*b];
     o.push({x0,z0,ux,uz,len,h,w,pts:[P(0,-w/2),P(len,-w/2),P(len,w/2),P(0,w/2)]})};
-  for(const deg of[215,325]){const a=deg*Math.PI/180,R=C.rx+13.8,Q=C.rz+13.8,px=C.x+R*Math.cos(a),pz=C.z+Q*Math.sin(a);let nx=Math.cos(a)/R,nz=Math.sin(a)/Q;const l=Math.hypot(nx,nz);nx/=l;nz/=l;mk(px+nx*.9,pz+nz*.9,-nx,-nz,12,5,5.5)}
-  const FB=SPORT.football;mk(-640,FB.z-FB.d/2-1-10-.9,0,1,12,5,5.5);return o})();
+  mk(-650,588,1,0,12,5,5.5);mk(-650,618,1,0,12,4,5.5);return o})();
 const RTOE=3.5,rampProf=(r,a)=>{const s=r.h/(r.len-RTOE/2);return a<RTOE?s*a*a/(2*RTOE):s*(a-RTOE/2)};
 // a curved toe: the deck starts flat and bends up over the first 3.5 m, so a car meets it without a kink
 function rampH(x,z){let g=-1;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>=0&&a<=r.len&&Math.abs(b)<=r.w/2)g=Math.max(g,rampProf(r,a))}return g}
 const RW={3:9,4:7,5:14},FP=3,laneOff=e=>e.k===5?3.6:e.k===3?2.3:1.8;
-const GATES=[['Main Gate',20,674,1],['Service Gate',160,668,0],['West Gate',-366,-300,0],['North Gate',-376,-855,0],['East Gate',520,-646,0],['South-West Gate',-553,258,0],
- ['Sports Gate',-420,524,0],['School Gate',-535,197,0],['Auditorium Gate',252,696,0],['South-East Gate',380,690,0],['Temple Gate',320,890,0]];
-const GREENS=[[[28,50],[152,50],[152,246],[28,246]],[[300,-330],[465,-355],[470,-120],[420,-80],[330,-200]]];
+const GATES=[['Main Gate',20,674,1],['Service Gate',160,668,0],['West Gate',-366,-300,0],['North Gate',-376,-855,0],['East Gate',520,-646,0],['South-West Gate',-568,255,0],
+ ['KV Gate',-553.96,200,0],['KV North Gate',-534.84,160,0],['KV West Gate',-805,160,0],['Gymkhana Gate',-420,517.06,0],['Gymkhana West Gate',-790,305.05,0],['Auditorium Gate',252,696,0],['South-East Gate',380,690,0],['Temple Gate',320,890,0]];
+const GRASSY=[[[-840,135],[-805,135],[-805,240],[-780,240],[-780,288.8],[-840,255]],[[-840,445],[-840,973],[-609,973]]];
+const GREENS=[[[-765,404],[-727,404],[-727,436],[-765,436]],[[28,50],[152,50],[152,246],[28,246]],[[300,-330],[465,-355],[470,-120],[420,-80],[330,-200]]];
 const PLAYG=[];
-{const gp={175:'Main Gate',169:'Service Gate',171:'West Gate',178:'North Gate',179:'East Gate',177:'South-West Gate',172:'Sports Gate',174:'School Gate',173:'Auditorium Gate',176:'South-East Gate',170:'Temple Gate'};
- {const S=SPORT,mv={151:[S.cricket.x,S.cricket.z],152:[S.cricket.x,S.cricket.z+20],153:[S.football.x,S.football.z],155:[S.tennis.x,S.tennis.z]};for(const p of WD.places)if(mv[p.n])p.p=mv[p.n];for(const p of WD.places)if(p.n===130)p.p=[49.6,-328]}
+{const gp={175:'Main Gate',169:'Service Gate',171:'West Gate',178:'North Gate',179:'East Gate',177:'South-West Gate',172:'Gymkhana Gate',174:'KV Gate',173:'Auditorium Gate',176:'South-East Gate',170:'Temple Gate'};
+ {const S=SPORT,mv={151:[S.cricket.x,S.cricket.z],152:[S.cricket.x,S.cricket.z+20],153:[-640,262],155:[S.tennis.x,S.tennis.z],124:[-605,660]};for(const p of WD.places)if(mv[p.n])p.p=mv[p.n];WD.places=WD.places.filter(p=>p.n!==60);for(const p of WD.places)if(p.n===130)p.p=[49.6,-328]}
  for(const p of WD.places)if(gp[p.n]){const g=GATES.find(q=>q[0]===gp[p.n]);if(g)p.p=[g[1],g[2]]}}
 
 // ground grid rasterised from the layout (0 city, 1 grass, 2 lawn, 3/4/5 road, 6 playground, 8 footpath)
@@ -194,7 +199,7 @@ const CS=1.2,GX0=-900,GZ0=-1100,GW=1500,GH=1834,GX1=GX0+GW*CS,GZ1=GZ0+GH*CS;
 const cells=new Uint8Array(GW*GH);
 {const c=document.createElement('canvas');c.width=GW;c.height=GH;const g=c.getContext('2d');const U=([x,z])=>[(x-GX0)/CS,(z-GZ0)/CS];const col=i=>`rgb(${i*25},0,0)`;
  g.fillStyle=col(0);g.fillRect(0,0,GW,GH);const poly=(p,i)=>{g.fillStyle=col(i);g.beginPath();p.forEach((q,k)=>{const[u,v]=U(q);k?g.lineTo(u,v):g.moveTo(u,v)});g.closePath();g.fill()};
- for(const cp of CAMPUS)poly(cp.p,1);for(const p of GREENS)poly(p,2);for(const p of RES)poly(p,6);for(const[x,z,a,b]of PLAYG){g.fillStyle=col(6);g.beginPath();g.ellipse((x-GX0)/CS,(z-GZ0)/CS,a/CS,b/CS,0,0,7);g.fill()}
+ for(const cp of CAMPUS)poly(cp.p,1);for(const p of GRASSY)poly(p,1);for(const p of GREENS)poly(p,2);for(const p of RES)poly(p,6);for(const[x,z,a,b]of PLAYG){g.fillStyle=col(6);g.beginPath();g.ellipse((x-GX0)/CS,(z-GZ0)/CS,a/CS,b/CS,0,0,7);g.fill()}
  g.lineCap=g.lineJoin='round';const line=(r,w,i)=>{g.strokeStyle=col(i);g.lineWidth=w/CS;g.beginPath();r.p.forEach((q,k)=>{const[u,v]=U(q);k?g.lineTo(u,v):g.moveTo(u,v)});g.stroke()};
  for(const r of ROADS)line(r,RW[r.k]+2*FP,8);for(const r of ROADS)line(r,RW[r.k],r.k);
  const d=g.getImageData(0,0,GW,GH).data;for(let k=0;k<GW*GH;k++)cells[k]=Math.round(d[k*4]/25)}
@@ -326,6 +331,7 @@ const QS=(()=>{const LZ=[-362,-392,-422],lanes=LZ.map(z=>[[68,z],[154,z]]);lanes
   const small=[];for(const[x,z]of[[12,-337],[-2,-337],[12,-321],[-2,-321],[18,-360],[30,-374],[16,-388]])small.push([[x-5,z-4],[x+5,z-4],[x+5,z+4],[x-5,z+4]]);
   return{LZ,lanes,blocks,small,laneD:(x,z)=>{let b=1e9;for(const L of lanes)b=Math.min(b,Math.sqrt(segD2(x,z,L[0][0],L[0][1],L[1][0],L[1][1])));return b}}})();
 WD.b=WD.b.filter(b=>{const[cx,cz]=centroid(b.p);return!(/Staff Quarters/.test(b.name||'')&&cx>-5&&cx<50&&cz>-410&&cz<-330)&&!(cx>64&&cx<165&&cz>-470&&cz<-345)});
+WD.b=WD.b.filter(b=>{const[cx,cz]=centroid(b.p);return!(b.n.includes(122)||(cx<-540&&cz>140))});// replaced by the KV campus and Gymkhana builds
 QS.blocks.forEach(q=>WD.b.push({name:q.named?'Staff Quarters':'',n:[102],c:'res',p:q.p,hh:7.9,qb:q}));QS.small.forEach(p=>WD.b.push({name:'',n:[102],c:'res',p,hh:5}));
 WD.b.sort((a,b)=>(b.name?1:0)-(a.name?1:0)||(b.n.some(n=>n===100||n===85||n===34||n===52)?1:0)-(a.n.some(n=>n===100||n===85||n===34||n===52)?1:0)||area(b.p)-area(a.p));
 WD.b=WD.b.filter(b=>{const q=settle(b.p);if(!q){DROPPED.push(b.name||b.n.join());return false}b.p=q;PLACED.push(q);return true});
@@ -333,6 +339,52 @@ WD.b.forEach((b,i)=>{const st=styleOf(b),a=area(b.p);let h=st==='modern'?(a<500?
   for(const n of b.n)if(HEIGHT[n])h=HEIGHT[n];if(b.hh)h=b.hh;if(!b.n.length&&b.c==='nonac'){const[qx,qz]=centroid(b.p);if(qx>228&&qx<280&&qz>606&&qz<636){h=5;b.name=b.name||'Prakruti'}}const custom=b.n.some(n=>CUSTOM.has(n))||!!b.qb;let top=h;
   if(!custom)top=dressed(b.p,st,h);if(!b.n.includes(34))addPoly(b.p,h);const[cx,cz]=centroid(b.p);BLD.push({name:b.name,n:b.n,c:b.c,p:b.p,cx,cz,h,st,r:Math.sqrt(a)/2+22});
   if(b.name&&(!custom||b.qb))labels.push([b.name,cx,(b.qb?9.4:top)+4,cz,0])});
+// ---------- KV campus and Gymkhana buildings, placed by hand from the plan (not settled): hostel towers with yellow gables, the courtyard school, and the Gymkhana set
+const KVG=(()=>{const R=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
+ const reg=(name,n,c,p,h,top)=>{const[cx,cz]=centroid(p);BLD.push({name,n,c,p,cx,cz,h,st:'custom',r:Math.sqrt(area(p))/2+22});if(name)labels.push([name,cx,(top||h)+4,cz,0])};
+ const simple=(name,n,c,p,st,h)=>{const top=dressed(p,st,h);addPoly(p,h);reg(name,n,c,p,h,top)};
+ simple('P Block',[113],'nonac',R(-802,380,-774,422),'tiled',10);
+ simple('Jawahar Visitors House',[161],'amen',R(-765,440,-727,465),'tiled',10);
+ simple('Post Doctoral Block',[114],'nonac',R(-755,468,-711,545),'tiled',10);
+ simple('Gymkhana',[122],'act',R(-454,560,-378,630),'modern',10);
+ simple('Students Activities Centre',[],'act',R(-630,648,-580,672),'modern',10);
+ simple('Gymkhana Café',[],'food',R(-460,507,-440,522),'tiled',5);
+ simple('',[],'act',R(-592,461,-582,497),'tiled',5);
+ simple('Anjaneya Temple',[],'amen',R(-800,250,-788,262),'tiled',5);
+ // whole window tiles on every face: each box face gets its own repeat (one tile = one 5 m bay)
+ const WH=[236,234,228],pl=(g,b,v=.05)=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){g.fillStyle=y===15?sh(b,.93):sh(b,1+(rnd()-.5)*v);g.fillRect(x,y,1,1)}};
+ const TH={tower:mk(16,g=>{pl(g,WH);for(const x0 of[2,9]){g.fillStyle='#d9d5ca';g.fillRect(x0-1,2,7,1);g.fillStyle='#3a4650';g.fillRect(x0,3,5,8);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(x0,3,2,2);g.fillStyle='#d9d5ca';g.fillRect(x0-1,11,7,2)}g.fillStyle='#e2dfd6';g.fillRect(0,0,1,16);g.fillRect(15,0,1,16)}),
+  link:mk(16,g=>{pl(g,[214,212,206]);g.fillStyle='#3a4650';g.fillRect(4,3,8,8);g.fillStyle='#cfcac0';g.fillRect(3,11,10,2)}),
+  podium:mk(16,g=>{pl(g,WH);g.fillStyle='#3a4650';g.fillRect(2,4,12,8);g.fillStyle='#eae6dc';g.fillRect(7,4,2,8)}),
+  school:mk(16,g=>{pl(g,[226,214,190],.06);g.fillStyle='#b5523a';g.fillRect(0,13,16,3);g.fillStyle='#eae6dc';g.fillRect(2,3,12,9);g.fillStyle='#3a4650';g.fillRect(3,4,10,7);g.fillStyle='#eae6dc';g.fillRect(8,4,1,7)}),
+  yel:mk(16,g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){g.fillStyle=(y%4===3)?'#c99a12':sh([242,194,48],1+(rnd()-.5)*.12);g.fillRect(x,y,1,1)}}),
+  pave:mk(16,g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){g.fillStyle=(x%8===7||y%8===7)?'#a9a395':sh([196,190,176],1+(rnd()-.5)*.08);g.fillRect(x,y,1,1)}})};
+ const MC=new Map(),tm=(k,u,v)=>{const key=k+':'+u+','+v;if(!MC.has(key)){const t=TH[k].clone();t.needsUpdate=true;t.repeat.set(u,v);MC.set(key,new THREE.MeshLambertMaterial({map:t}))}return MC.get(key)};
+ const nt=L=>Math.max(1,Math.round(L/5)),TOP=M(0xb2b0aa),WHT=M(0xeeece6),YEL=tm('yel',1,1),DRK=M(0x30343a),TER=M(0xb5523a);
+ const bx=(w,h,d,x,y,z,k,mt)=>{const m=new THREE.Mesh(geo(+w.toFixed(2),+h.toFixed(2),+d.toFixed(2)),k?[tm(k,nt(d),nt(h)),tm(k,nt(d),nt(h)),mt||TOP,mt||TOP,tm(k,nt(w),nt(h)),tm(k,nt(w),nt(h))]:mt);m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m};
+ const gable=(w,d,x,y,z)=>{const st=Math.floor((w/2)/1.25);for(let k=0;k<st;k++){const ww=w+.8-k*2.5;if(ww<1.2)break;bx(ww,1.25,d+.8,x,y+k*1.25,z,null,YEL);const wi=ww-2.6;if(wi>.8)for(const s of[-1,1])bx(wi,1.25,.3,x,y+k*1.25,z+s*(d/2+.55),null,WHT)}};
+ const cupola=(x,y,z)=>{bx(6,5,6,x,y,z,'tower');bx(6.6,.5,6.6,x,y+5,z,null,WHT);let yy=y+5.5;for(const s of[5,4,3,2]){bx(s,1,s,x,yy,z,null,YEL);yy+=1}bx(.5,3.5,.5,x,yy,z,null,YEL);bx(1,1,1,x,yy+3.5,z,null,YEL)};
+ const F=40,LINK=35,WW=10;let bi=0;
+ const block=(x0,x1,z0,z1,n,tower)=>{const W=x1-x0,Dp=z1-z0,cz=(z0+z1)/2;let gaps=Array(n-1).fill((W-n*WW)/(n-1));if(tower){const o=(W-n*WW-8)/(n-2);gaps=gaps.map((_,i)=>i===n/2-1?8:o)}
+   let x=x0;const wx=[];for(let i=0;i<n;i++){wx.push(x+WW/2);x+=WW;if(i<n-1){const gx=x+gaps[i]/2;
+     if(!(tower&&i===n/2-1))bx(gaps[i]+.4,LINK,Dp-5,gx,0,cz,'link');
+     else{bx(gaps[i]+.6,F+5,Dp-2,gx,0,cz,'tower');bx(gaps[i]+1.2,.6,Dp-1.4,gx,F+5,cz,null,WHT);cupola(gx,F+5.6,cz);const pz=z1+3.5;bx(20,10,7,gx,0,pz,'podium');bx(20.6,.6,7.6,gx,10,pz,null,WHT);bx(4,3.6,.3,gx,0,pz+3.55,null,DRK);addPoly(R(gx-10,z1,gx+10,z1+7),10.6)}
+     x+=gaps[i]}}
+   for(const c of wx){bx(WW,F,Dp,c,0,cz,'tower');bx(WW+.5,.6,Dp+.5,c,F,cz,null,WHT);gable(WW,Dp,c,F+.6,cz)}
+   const p=R(x0,z0,x1,z1);addPoly(p,F+.6);reg('Hostel Block '+'ABCD'[bi++],[],'nonac',p,F,F+(tower?17:7))};
+ block(-782,-752,166,194,2,false);block(-745,-708,166,186,3,false);block(-692,-636,168,188,4,true);block(-626,-572,168,188,4,false);
+ // Kendriya Vidyalaya: four three-storey wings round an open courtyard; the north wing has a gateway under its upper floors, facing the school drive
+ {const x0=-758,x1=-672,z0=220,z1=275,T=14,h=15,gx=-715,gw=6,pc=(p,hh)=>addPoly(p,hh);
+  bx(x1-x0,h,T,(x0+x1)/2,0,z1-T/2,'school');pc(R(x0,z1-T,x1,z1),h);
+  bx(T,h,z1-z0-2*T,x0+T/2,0,(z0+z1)/2,'school');pc(R(x0,z0+T,x0+T,z1-T),h);bx(T,h,z1-z0-2*T,x1-T/2,0,(z0+z1)/2,'school');pc(R(x1-T,z0+T,x1,z1-T),h);
+  bx(gx-gw/2-x0,h,T,(x0+gx-gw/2)/2,0,z0+T/2,'school');pc(R(x0,z0,gx-gw/2,z0+T),h);bx(x1-gx-gw/2,h,T,(gx+gw/2+x1)/2,0,z0+T/2,'school');pc(R(gx+gw/2,z0,x1,z0+T),h);
+  bx(gw+.4,h-5,T-.6,gx,5,z0+T/2,'school');for(const s of[-1,1])bx(gw+1.4,.8,1.2,gx,4.2,z0+T/2+s*(T/2+.4),null,TER);
+  const yard=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0-2*T,z1-z0-2*T),new THREE.MeshLambertMaterial({map:(()=>{const t=TH.pave.clone();t.needsUpdate=true;t.repeat.set(nt(x1-x0-2*T),nt(z1-z0-2*T));return t})(),polygonOffset:true,polygonOffsetFactor:-2}));
+  yard.rotation.x=-Math.PI/2;yard.position.set((x0+x1)/2,.05,(z0+z1)/2);yard.receiveShadow=true;scene.add(yard);
+  const lawn=new THREE.Mesh(new THREE.PlaneGeometry(24,10),new THREE.MeshLambertMaterial({color:0x7cc05a,polygonOffset:true,polygonOffsetFactor:-4}));lawn.rotation.x=-Math.PI/2;lawn.position.set((x0+x1)/2,.08,(z0+z1)/2+2);lawn.receiveShadow=true;scene.add(lawn);
+  bx(.3,9,.3,(x0+x1)/2,0,(z0+z1)/2+2,null,M(0xdddddd));bx(2.4,1.4,.08,(x0+x1)/2+1.35,7.4,(z0+z1)/2+2,null,M(0xe07b28));addPoly(R((x0+x1)/2-.3,(z0+z1)/2+1.7,(x0+x1)/2+.3,(z0+z1)/2+2.3),9);
+  reg('Kendriya Vidyalaya',[67],'acad',R(x0,z1-T,x1,z1),h);reg('',[],'acad',R(x0,z0+T,x0+T,z1-T),h);reg('',[],'acad',R(x1-T,z0+T,x1,z1-T),h);reg('',[],'acad',R(x0,z0,gx-gw/2,z0+T),h);reg('',[],'acad',R(gx+gw/2,z0,x1,z0+T),h)}
+ return{yard:[-744,234,-686,261]}})();
 for(const p of WD.places){PL.push({name:p.name,n:p.n,x:p.p[0],z:p.p[1]});labels.push([p.name,p.p[0],p.n>=169?9:6,p.p[1],0])}
 const byN=n=>BLD.find(b=>b.n.includes(n))||PL.find(p=>p.n===n);
 const boxAt=(poly,y0,h,mat,cap,solid)=>{ex(poly,y0,h,mat,cap);if(solid)addPoly(poly,y0+h)};
@@ -587,53 +639,40 @@ for(const c of CAMPUS){const p=c.p,n=p.length;for(let i=0;i<n;i++){const[ax,az]=
     const gx=ax+ux*g.t,gz=az+uz*g.t;let nm='Campus Gate',bd=60,gr=0;for(const[q,x,z,grand]of GATES){const d=Math.hypot(x-gx,z-gz);if(d<bd){bd=d;nm=q;gr=grand}}
     gate(gx,gz,ux,uz,g.h*2,nm,gr,inx,inz);s0=gb}wallPiece(ax+ux*s0,az+uz*s0,bx,bz)}}
 
-// ---------- Gymkhana sports complex: cricket stadium (open stands, no roof), joined football + hockey grounds with stands on three sides, tennis court
+// ---------- Gymkhana grounds, open as at IISc: cricket ground, football ground, second (hockey) ground, two tennis courts; the KV school ground's basketball court
 {const C=SPORT.cricket,FB=SPORT.football,HK=SPORT.hockey,TN=SPORT.tennis;
- const conc=new THREE.MeshLambertMaterial({color:0xb9b3a6}),seatA=new THREE.MeshLambertMaterial({color:0x2b5fa8}),seatB=new THREE.MeshLambertMaterial({color:0xe8e4d8}),white=M(0xf4f4f0);
+ const white=M(0xf4f4f0);
  const plane=(tex,x,z,w,d,y=.12,rot=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m.rotation.set(-Math.PI/2,0,rot);m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m};
  const cnv=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t};
  const box=(x,y,z,w,h,d,m,ry=0)=>{const b=new THREE.Mesh(geo(+w.toFixed(2),+h.toFixed(2),+d.toFixed(2)),m);b.position.set(x,y+h/2,z);b.rotation.y=ry;b.castShadow=b.receiveShadow=true;scene.add(b);return b};
- const solidQuad=(x,z,w,d,ry,h,walk)=>{const c=Math.cos(ry),s=Math.sin(ry),pts=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([a,b])=>[x+a*c+b*s,z-a*s+b*c]);addPoly(pts,h,walk)};
- // --- cricket: mown stripes, boundary rope, 30-yard circle, pitch with creases
- plane(cnv(512,460,(g,w,h)=>{for(let i=0;i<16;i++){g.fillStyle=i%2?'#5fa443':'#6cb34d';g.fillRect(i*w/16,0,w/16,h)}g.strokeStyle='#ffffff';g.lineWidth=5;g.beginPath();g.ellipse(w/2,h/2,w/2-6,h/2-6,0,0,7);g.stroke();
+ // --- cricket: mown stripes, boundary rope, 30-yard circle, pitch with creases; two sight screens behind the bowlers' ends
+ plane(cnv(512,580,(g,w,h)=>{for(let i=0;i<16;i++){g.fillStyle=i%2?'#5fa443':'#6cb34d';g.fillRect(i*w/16,0,w/16,h)}g.strokeStyle='#ffffff';g.lineWidth=5;g.beginPath();g.ellipse(w/2,h/2,w/2-6,h/2-6,0,0,7);g.stroke();
    g.setLineDash([10,10]);g.lineWidth=2;g.beginPath();g.ellipse(w/2,h/2,w*.26,h*.29,0,0,7);g.stroke();g.setLineDash([]);
-   const pw=w*.03,ph=h*.17;g.fillStyle='#d6c08a';g.fillRect(w/2-pw/2*1.6,h/2-ph/2,pw*1.6,ph);g.fillStyle='#fff';for(const s of[-1,1]){g.fillRect(w/2-pw,h/2+s*ph*.4,pw*2,2)}}),C.x,C.z,C.rx*2,C.rz*2,.11);
- for(const s of[-1,1]){const sx=C.x,sz=C.z+s*7.7;for(const o of[-.4,0,.4])box(sx+o,0,sz,.12,.9,.12,white)}// stumps
- // open terraced stands around the oval with four entrance gaps and a pavilion on the north side
- const N=64,TI=4,TD=2.4;for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2,am=(a0+a1)/2,deg=(am*180/Math.PI+360)%360;
-   if([0,90,180,270].some(g=>Math.min(Math.abs(deg-g),360-Math.abs(deg-g))<7))continue;if(Math.abs(deg-270)<26)continue;
-   for(let k=0;k<=TI;k++){const r=k<TI?3+k*TD+TD/2:3+TI*TD+.4,rx=C.rx+r,rz=C.rz+r,p0=[C.x+rx*Math.cos(a0),C.z+rz*Math.sin(a0)],p1=[C.x+rx*Math.cos(a1),C.z+rz*Math.sin(a1)],L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])*1.04,
-     mx=(p0[0]+p1[0])/2,mz=(p0[1]+p1[1])/2,ry=-Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);
-     if(k<TI){box(mx,0,mz,L,.6+k*1.05,TD,conc,ry);box(mx,.6+k*1.05,mz,L*.96,.35,TD*.45,k%2?seatA:seatB,ry);solidQuad(mx,mz,L,TD+.05,ry,.6+k*1.05,true)}else{box(mx,0,mz,L,4.75,.8,conc,ry);solidQuad(mx,mz,L,.85,ry,4.75,true)}}}
- // pavilion: two-storey stone with a tiled roof and a players' balcony
- {const px=C.x,pz=C.z-C.rz-12,pp=[[px-17,pz-7],[px+17,pz-7],[px+17,pz+7],[px-17,pz+7]];ex(pp,0,10,XM.granWin,FLAT);tileRoof(pp,10,1);addPoly(pp,10);
-   box(px,4.6,pz+7.8,30,.35,2.4,conc);for(let x=-14;x<=14;x+=1.2)box(px+x,4.95,pz+8.8,.15,.9,.15,white);
-   const sg=cnv(512,96,(g,w,h)=>{g.fillStyle='#14361f';g.fillRect(0,0,w,h);g.fillStyle='#f5d56b';g.font='700 44px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('IISc GYMKHANA',w/2,h/2+2)});
-   const s=new THREE.Mesh(new THREE.PlaneGeometry(16,3),new THREE.MeshLambertMaterial({map:sg}));s.position.set(px,8.2,pz+7.05);scene.add(s)}
- // --- football (north) and hockey (south) joined, stands on north, west and south
- plane(cnv(460,270,(g,w,h)=>{for(let i=0;i<12;i++){g.fillStyle=i%2?'#4f9a3b':'#5aa846';g.fillRect(i*w/12,0,w/12,h)}g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(8,8,w-16,h-16);g.beginPath();g.moveTo(w/2,8);g.lineTo(w/2,h-8);g.stroke();
+   const pw=w*.03,ph=h*.14;g.fillStyle='#d6c08a';g.fillRect(w/2-pw/2*1.6,h/2-ph/2,pw*1.6,ph);g.fillStyle='#fff';for(const s of[-1,1]){g.fillRect(w/2-pw,h/2+s*ph*.4,pw*2,2)}}),C.x,C.z,C.rx*2,C.rz*2,.11);
+ for(const s of[-1,1]){const sx=C.x,sz=C.z+s*10;for(const o of[-.4,0,.4])box(sx+o,0,sz,.12,.9,.12,white)}// stumps
+ for(const s of[-1,1]){const sz=C.z+s*(C.rz-3);box(C.x,0,sz,9,3.5,.4,white);addPoly([[C.x-4.5,sz-.2],[C.x+4.5,sz-.2],[C.x+4.5,sz+.2],[C.x-4.5,sz+.2]],3.5)}
+ // --- football and the second ground (hockey markings), side by side, no stands
+ plane(cnv(460,280,(g,w,h)=>{for(let i=0;i<12;i++){g.fillStyle=i%2?'#4f9a3b':'#5aa846';g.fillRect(i*w/12,0,w/12,h)}g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(8,8,w-16,h-16);g.beginPath();g.moveTo(w/2,8);g.lineTo(w/2,h-8);g.stroke();
    g.beginPath();g.arc(w/2,h/2,40,0,7);g.stroke();for(const s of[0,1]){const x=s?w-8:8,d=s?-1:1;g.strokeRect(Math.min(x,x+d*80),h/2-75,80,150);g.strokeRect(Math.min(x,x+d*28),h/2-35,28,70);g.beginPath();g.arc(x+d*58,h/2,3,0,7);g.fill()}}),FB.x,FB.z,FB.w,FB.d);
- plane(cnv(420,250,(g,w,h)=>{g.fillStyle='#3c8a3a';g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(8,8,w-16,h-16);for(const f of[.5,.25,.75]){g.beginPath();g.moveTo(8+(w-16)*f,8);g.lineTo(8+(w-16)*f,h-8);g.stroke()}
+ plane(cnv(450,250,(g,w,h)=>{g.fillStyle='#3c8a3a';g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(8,8,w-16,h-16);for(const f of[.5,.25,.75]){g.beginPath();g.moveTo(8+(w-16)*f,8);g.lineTo(8+(w-16)*f,h-8);g.stroke()}
    for(const s of[0,1]){g.beginPath();const x=s?w-8:8;g.arc(x,h/2,70,s?Math.PI/2:-Math.PI/2,s?Math.PI*1.5:Math.PI/2,!!s);g.stroke()}}),HK.x,HK.z,HK.w,HK.d);
- const goal=(x,z,w,h,ry)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);for(const s of[-1,1]){const p=new THREE.Mesh(geo(.25,h,.25),white);p.position.set(0,h/2,s*w/2);g.add(p)}const t=new THREE.Mesh(geo(.25,.25,w),white);t.position.set(0,h,0);g.add(t);
-   const n=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.35,side:THREE.DoubleSide}));n.position.set(-1.6*Math.sign(x-(FB.x)),h/2,0);n.rotation.y=Math.PI/2;g.add(n)};
- for(const s of[-1,1]){goal(FB.x+s*(FB.w/2-.6),FB.z,6.4,2.1,0);goal(HK.x+s*(HK.w/2-.6),HK.z,3.2,1.9,0)}
- const tiers=(x0,z0,x1,z1,dir)=>{for(let k=0;k<4;k++){const o=k*2.4+1.2;let cx,cz,w,d;if(dir==='N'){cx=(x0+x1)/2;cz=z0-o;w=x1-x0;d=2.4}else if(dir==='S'){cx=(x0+x1)/2;cz=z1+o;w=x1-x0;d=2.4}else{cx=x0-o;cz=(z0+z1)/2;w=2.4;d=z1-z0+(k+1)*4.8}
-     box(cx,0,cz,w,.6+k*1.05,d,conc);box(cx,.6+k*1.05,cz,dir==='W'?w*.45:w*.97,.35,dir==='W'?d*.97:d*.45,k%2?seatA:seatB);addPoly([[cx-w/2,cz-d/2],[cx+w/2,cz-d/2],[cx+w/2,cz+d/2],[cx-w/2,cz+d/2]],.6+k*1.05,true)}
-   const o=4*2.4+.4;if(dir==='N'){box((x0+x1)/2,0,z0-o,x1-x0+10,4.75,.8,conc);addPoly([[x0-5,z0-o-.4],[x1+5,z0-o-.4],[x1+5,z0-o+.4],[x0-5,z0-o+.4]],4.75,true)}
-   else if(dir==='S'){box((x0+x1)/2,0,z1+o,x1-x0+10,4.75,.8,conc);addPoly([[x0-5,z1+o-.4],[x1+5,z1+o-.4],[x1+5,z1+o+.4],[x0-5,z1+o+.4]],4.75,true)}else{box(x0-o,0,(z0+z1)/2,.8,4.75,z1-z0+20,conc);addPoly([[x0-o-.4,z0-10],[x0-o+.4,z0-10],[x0-o+.4,z1+10],[x0-o-.4,z1+10]],4.75,true)}};
- const bx0=Math.min(FB.x-FB.w/2,HK.x-HK.w/2)-1,bx1=Math.max(FB.x+FB.w/2,HK.x+HK.w/2)+1,bz0=FB.z-FB.d/2-1,bz1=HK.z+HK.d/2+1;
- tiers(bx0,bz0,bx1,bz1,'N');tiers(bx0,bz0,bx1,bz1,'S');tiers(bx0,bz0,bx1,bz1,'W');
+ const goal=(x,z,w,h,ry,cx)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);for(const s of[-1,1]){const p=new THREE.Mesh(geo(.25,h,.25),white);p.position.set(0,h/2,s*w/2);g.add(p)}const t=new THREE.Mesh(geo(.25,.25,w),white);t.position.set(0,h,0);g.add(t);
+   const n=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.35,side:THREE.DoubleSide}));n.position.set(-1.6*Math.sign(x-cx),h/2,0);n.rotation.y=Math.PI/2;g.add(n)};
+ for(const s of[-1,1]){goal(FB.x+s*(FB.w/2-.6),FB.z,6.4,2.1,0,FB.x);goal(HK.x+s*(HK.w/2-.6),HK.z,3.2,1.9,0,HK.x)}
  // --- stunt ramps
  {const tx=cnv(128,256,(g,w,h)=>{g.fillStyle='#f2c230';g.fillRect(0,0,w,h);g.fillStyle='#1d1d1d';for(let y=-w;y<h+w;y+=48){g.beginPath();g.moveTo(0,y);g.lineTo(w/2,y-28);g.lineTo(w,y);g.lineTo(w,y+18);g.lineTo(w/2,y-10);g.lineTo(0,y+18);g.fill()}});tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(1,2);
   const deck=new THREE.MeshLambertMaterial({map:tx}),steel=M(0x5b6168);
   for(const r of RAMPS){const hd=Math.atan2(r.ux,r.uz),cuts=[0,.9,1.8,2.7,RTOE,r.len];for(let k=0;k<cuts.length-1;k++){const a0=cuts[k],a1=cuts[k+1],y0=rampProf(r,a0),y1=rampProf(r,a1),L=Math.hypot(a1-a0,y1-y0)+.04,ang=Math.atan2(y1-y0,a1-a0),am=(a0+a1)/2;const m=new THREE.Mesh(geo(r.w,.3,L),[steel,steel,deck,steel,steel,steel]);m.rotation.order='YXZ';m.rotation.y=hd;m.rotation.x=-ang;m.position.set(r.x0+r.ux*am,(y0+y1)/2-.15*Math.cos(ang),r.z0+r.uz*am);m.castShadow=m.receiveShadow=true;scene.add(m)}
     for(const f of[.35,.65,.98])for(const s of[-1,1]){const a=r.len*f,x=r.x0+r.ux*a-r.uz*s*(r.w/2-.3),z=r.z0+r.uz*a+r.ux*s*(r.w/2-.3);box(x,0,z,.3,rampProf(r,a)-.2,.3,steel)}}}
- // --- tennis court
- plane(cnv(300,180,(g,w,h)=>{g.fillStyle='#2f7d55';g.fillRect(0,0,w,h);g.fillStyle='#2f5f9e';g.fillRect(30,30,w-60,h-60);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(30,30,w-60,h-60);g.strokeRect(30,46,w-60,h-92);
-   g.beginPath();g.moveTo(w/2,30);g.lineTo(w/2,h-30);g.moveTo(w/2-70,h/2);g.lineTo(w/2+70,h/2);g.moveTo(w/2-70,46);g.lineTo(w/2-70,h-46);g.moveTo(w/2+70,46);g.lineTo(w/2+70,h-46);g.stroke()}),TN.x,TN.z,TN.w,TN.d);
- box(TN.x,0,TN.z,.15,1,TN.d*.7,M(0x222222));for(const s of[-1,1])box(TN.x,0,TN.z+s*TN.d*.36,.25,1.2,.25,M(0x666666));
- for(const[a,b,w,d]of[[0,-1,TN.w,0],[0,1,TN.w,0],[-1,0,0,TN.d],[1,0,0,TN.d]]){const x=TN.x+a*TN.w/2,z=TN.z+b*TN.d/2;const f=new THREE.Mesh(new THREE.PlaneGeometry(w||TN.d,3),new THREE.MeshLambertMaterial({color:0x2c3a30,transparent:true,opacity:.45,side:THREE.DoubleSide}));f.position.set(x,1.5,z);f.rotation.y=a?Math.PI/2:0;scene.add(f)}
+ // --- two tennis courts side by side (long axis north-south), one fence round both
+ {const ct=cnv(300,180,(g,w,h)=>{g.fillStyle='#2f7d55';g.fillRect(0,0,w,h);g.fillStyle='#2f5f9e';g.fillRect(30,30,w-60,h-60);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(30,30,w-60,h-60);g.strokeRect(30,46,w-60,h-92);
+   g.beginPath();g.moveTo(w/2,30);g.lineTo(w/2,h-30);g.moveTo(w/2-70,h/2);g.lineTo(w/2+70,h/2);g.moveTo(w/2-70,46);g.lineTo(w/2-70,h-46);g.moveTo(w/2+70,46);g.lineTo(w/2+70,h-46);g.stroke()});
+  const cw=TN.w/2-1.5;for(const s of[-1,1]){const cx=TN.x+s*(TN.w/4);plane(ct,cx,TN.z,TN.d,cw,.12,Math.PI/2);box(cx,0,TN.z,cw*.7,1,.15,M(0x222222));for(const t of[-1,1])box(cx+t*cw*.36,0,TN.z,.25,1.2,.25,M(0x666666))}
+  for(const[a,b]of[[0,-1],[0,1],[-1,0],[1,0]]){const x=TN.x+a*TN.w/2,z=TN.z+b*TN.d/2;const f=new THREE.Mesh(new THREE.PlaneGeometry(a?TN.d:TN.w,3),new THREE.MeshLambertMaterial({color:0x2c3a30,transparent:true,opacity:.45,side:THREE.DoubleSide}));f.position.set(x,1.5,z);f.rotation.y=a?Math.PI/2:0;scene.add(f)}}
+ // --- KV school ground: basketball court with two hoops
+ {const cx=-643.5,cz=310;plane(cnv(230,200,(g,w,h)=>{g.fillStyle='#c79a62';g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(10,10,w-20,h-20);g.beginPath();g.moveTo(10,h/2);g.lineTo(w-10,h/2);g.stroke();g.beginPath();g.arc(w/2,h/2,24,0,7);g.stroke();
+   for(const s of[0,1]){g.beginPath();g.arc(w/2,s?h-10:10,60,s?Math.PI:0,s?0:Math.PI);g.stroke()}}),cx,cz,23,20,.12);
+  for(const s of[-1,1]){const z=cz+s*9.4;box(cx,0,z,.2,3.05,.2,M(0x555555));box(cx,2.9,z-s*.4,1.8,1.05,.08,white);box(cx,2.95,z-s*.9,.5,.05,.5,M(0xe07b28))}}
 }
 
 // ---------- trees (IISc's canopy) and city blocks outside the wall
@@ -641,7 +680,7 @@ const NT=3600,trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(1,5,1),tmat(T.
 [trunk,leaf,top].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m)});
 const dm=new THREE.Object3D(),col=new THREE.Color();let nt=0;
 const clearOfRoad=(x,z,m)=>!isRoad(cellAt(x,z))&&!isRoad(cellAt(x+m,z))&&!isRoad(cellAt(x-m,z))&&!isRoad(cellAt(x,z+m))&&!isRoad(cellAt(x,z-m));
-const noTree=(x,z)=>{if(inAirf(x,z,2)||inGar(x,z,2))return true;if(QS.laneD(x,z)<3.5)return true;if(CPF&&inP(CPF.yard,x,z))return true;if(inPoly(JUB.poly,x,z))return true;if(x>STRIP.x0-12&&x<STRIP.x1+10&&z>STRIP.z0-10&&z<STRIP.z1+10)return true;{const C=SPORT.cricket;if(((x-C.x)/(C.rx+19))**2+((z-C.z)/(C.rz+19))**2<1)return true;if(x>-722&&x<-596&&z>440&&z<606)return true;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>-14&&a<r.len+3&&Math.abs(b)<r.w/2+4)return true}}if(Math.hypot(x-WD.statue[0],z-WD.statue[1])<30)return true;if(MBF){const dx=x-MBF.cx,dz=z-MBF.cz,u=dx*MBF.ux+dz*MBF.uz,v=-dx*MBF.uz+dz*MBF.ux;if(Math.abs(u)<62&&v>-14&&v<75)return true}return false};
+const noTree=(x,z)=>{if(inAirf(x,z,2)||inGar(x,z,2))return true;if(QS.laneD(x,z)<3.5)return true;if(CPF&&inP(CPF.yard,x,z))return true;if(inPoly(JUB.poly,x,z))return true;if(x>STRIP.x0-12&&x<STRIP.x1+10&&z>STRIP.z0-10&&z<STRIP.z1+10)return true;{const C=SPORT.cricket;if(((x-C.x)/(C.rx+19))**2+((z-C.z)/(C.rz+19))**2<1)return true;if(x>-694&&x<-590&&z>438&&z<563)return true;if(x>-596&&x<-536&&z>456&&z<502)return true;if(x>KVG.yard[0]-2&&x<KVG.yard[2]+2&&z>KVG.yard[1]-2&&z<KVG.yard[3]+2)return true;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>-14&&a<r.len+3&&Math.abs(b)<r.w/2+4)return true}}if(Math.hypot(x-WD.statue[0],z-WD.statue[1])<30)return true;if(MBF){const dx=x-MBF.cx,dz=z-MBF.cz,u=dx*MBF.ux+dz*MBF.uz,v=-dx*MBF.uz+dz*MBF.ux;if(Math.abs(u)<62&&v>-14&&v<75)return true}return false};
 const TREEREC=[];function plant(x,z,s){dm.rotation.set(0,0,0);dm.scale.set(s,s,s);dm.position.set(x,2.5*s,z);dm.updateMatrix();trunk.setMatrixAt(nt,dm.matrix);
   dm.position.set(x,6.5*s,z);dm.rotation.y=R(0,1.5);dm.updateMatrix();leaf.setMatrixAt(nt,dm.matrix);dm.position.set(x,9.5*s,z);dm.updateMatrix();top.setMatrixAt(nt,dm.matrix);
   const r=rnd();if(r<.08)col.setHSL(.02,.72,.5);else if(r<.14)col.setHSL(.13,.8,.55);else if(r<.16)col.setHSL(.78,.4,.62);else col.setHSL(R(.24,.33),R(.45,.65),R(.24,.36));leaf.setColorAt(nt,col);top.setColorAt(nt,col);
@@ -1544,7 +1583,7 @@ function gearMesh(kind){const g=new THREE.Group(),add=(w,h,d,x,y,z,m)=>{const o=
    ITEMS.push({kind,home:{x,z,ry},x,z,ry,m,gl,st:'home',hits:0,t:0,label})};
  const pz=C.z-C.rz-12;
  mk('bat',C.x+1.1,C.z+8.5,.4,'by the stumps');
- mk('bat',C.x+4.5,pz+9.2,-.3,'at the pavilion');{const bag=new THREE.Mesh(geo(.9,.32,.36),M(0x1f3566));bag.position.set(C.x+5.6,.16,pz+9.0);bag.rotation.y=.2;bag.castShadow=true;scene.add(bag)}
+ mk('bat',-457,600,-.3,'by the Gymkhana');{const bag=new THREE.Mesh(geo(.9,.32,.36),M(0x1f3566));bag.position.set(-457.2,.16,602.2);bag.rotation.y=.2;bag.castShadow=true;scene.add(bag)}
  const gy=BLD.find(b=>b.name==='Gymkhana');if(gy){let x0=1e9,z0=1e9,z1=-1e9;for(const[x,z]of gy.p){x0=Math.min(x0,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}const zc=(z0+z1)/2;
    const wood=M(0x8a5a32);for(const dz of[-.7,.7]){const l=new THREE.Mesh(geo(.08,1.1,.08),wood);l.position.set(x0-.35,.55,zc+dz);scene.add(l)}const bar=new THREE.Mesh(geo(.1,.08,1.5),wood);bar.position.set(x0-.35,1.0,zc);scene.add(bar);
    const bar2=new THREE.Mesh(geo(.1,.08,1.5),wood);bar2.position.set(x0-.35,.35,zc);scene.add(bar2);addPoly([[x0-.5,zc-.8],[x0-.2,zc-.8],[x0-.2,zc+.8],[x0-.5,zc+.8]],1.1);
@@ -1767,8 +1806,9 @@ BLD.forEach((b,bi)=>{if(!b.p||b.p.length<3)return;const cand=[];for(let i=0;i<PN
 // lawn spots to sit or stand around in, and gate posts
 const SPOTS=[];{for(let t=0;t<6000&&SPOTS.length<70;t++){const x=R(-400,640),z=R(-880,680),v=cellAt(x,z);if(v!==2&&v!==1)continue;if(!CAMPUS.some(c=>inP(c.p,x,z))||solidAt(x,z,2.2))continue;if(SPOTS.some(s=>Math.hypot(s.x-x,s.z-z)<26))continue;
    const ni=pnNear(x,z,40);if(ni<0||!segClear(x,z,PN.x[ni],PN.z[ni],0))continue;const id=pnAdd(x,z);pnLink(id,ni);SPOTS.push({x,z,node:id})}}
-// jogging loop round the cricket stadium (Stadium Road footpath nodes, in angle order)
-const JOGLOOP=(()=>{const C=SPORT.cricket,L=[];for(let i=0;i<PN.x.length;i++){const dx=PN.x[i]-C.x,dz=PN.z[i]-C.z,r=Math.hypot(dx/(C.rx+27),dz/(C.rz+27));if(r>.85&&r<1.15)L.push([Math.atan2(dz,dx),i])}L.sort((a,b)=>a[0]-b[0]);return L.map(l=>l[1])})();
+// jogging loop just inside the cricket boundary rope, joined to the nearest footpath
+const JOGLOOP=(()=>{const C=SPORT.cricket,L=[];for(let i=0;i<28;i++){const a=i/28*Math.PI*2;L.push(pnAdd(C.x+(C.rx-3)*Math.cos(a),C.z+(C.rz-3)*Math.sin(a)))}
+  for(let i=0;i<L.length;i++)pnLink(L[i],L[(i+1)%L.length]);for(const k of[0,7,14,21]){const nd=L[k];let bi=-1,bd=1e9;for(let i=0;i<PN.x.length;i++){if(L.includes(i))continue;const d=Math.hypot(PN.x[i]-PN.x[nd],PN.z[i]-PN.z[nd]);if(d<bd&&segClear(PN.x[nd],PN.z[nd],PN.x[i],PN.z[i],0)){bd=d;bi=i}}if(bi>=0&&bd<60)pnLink(nd,bi)}return L})();
 // ---- A* over the walking network
 function pnPath(a,b){if(a<0||b<0)return null;if(a===b)return[a];const n=PN.x.length,g=new Float64Array(n).fill(1e18),from=new Int32Array(n).fill(-1),closed=new Uint8Array(n),H=[];const hx=PN.x[b],hz=PN.z[b];
   const push=(f,i)=>{H.push([f,i]);let k=H.length-1;while(k>0){const p=(k-1)>>1;if(H[p][0]<=H[k][0])break;[H[p],H[k]]=[H[k],H[p]];k=p}};
@@ -2344,7 +2384,7 @@ function respawn(n,big,small,fee){if(P.car&&P.car.fly){P.car=null;P.mode='foot'}
 // ---------- missions at real IISc places (map numbers)
 const JOBS=[{n:'Coffee run',f:147,to:15,t:100,pay:250,s:'Rush a filter coffee from Nectar Café to a computer science professor'},{n:'Exam panic',f:109,to:69,t:110,pay:300,s:'Get a late student to the Lecture Halls'},
   {n:'Overdue book',f:52,to:148,t:90,pay:220,s:'Return a book to a hungry reader at Prakriti Café'},{n:'VIP guest',f:175,to:160,t:120,pay:400,s:'Drive a visiting speaker to the Guest House'},
-  {n:'Match day',f:122,to:151,t:60,pay:180,s:'Bring the cricket kit to the Gymkhana Stadium'},{n:'Server meltdown',f:18,to:29,t:70,pay:350,s:'Deliver a spare hard drive to the Supercomputer Centre'},
+  {n:'Match day',f:122,to:151,t:60,pay:180,s:'Bring the cricket kit to the Gymkhana cricket ground'},{n:'Server meltdown',f:18,to:29,t:70,pay:350,s:'Deliver a spare hard drive to the Supercomputer Centre'},
   {n:'Mess rush',f:140,to:22,t:130,pay:320,s:'Carry lunch from the mess to the nanotech cleanroom crew'},{n:'Sunday screening',f:134,to:85,t:90,pay:260,s:"Deliver film reels to Founders' Auditorium"},
   {n:'Morning jog',f:100,to:168,t:120,pay:280,s:'Race from Tower Hall to Jubilee Gardens'}];
 
@@ -2923,8 +2963,8 @@ function drawBig(){const mw=$('mapw'),mc=$('map'),ew=EXT.x1-EXT.x0,eh=EXT.z1-EXT
   mg.setTransform(1,0,0,1,0,0);
   // collect labels with priorities
   const L=[];const add=(t,x,z,pri,size,fill,stroke,rot=0,font='700')=>L.push({t,x,z,pri,size,fill,stroke,rot,font});
-  for(const[n,x,z]of[['MAIN CAMPUS',110,-560],['SPORTS CAMPUS',-660,300],['SOUTH CAMPUS',250,840]])add(n,x,z,1,15,'rgba(255,255,255,.95)','rgba(30,50,20,.85)')
-  add('Gymkhana Stadium',SPORT.cricket.x,SPORT.cricket.z,2,11,'#fff','#1e4d1e');
+  for(const[n,x,z]of[['MAIN CAMPUS',110,-560],['KV CAMPUS',-700,118],['GYMKHANA',-560,655],['SOUTH CAMPUS',250,840]])add(n,x,z,1,15,'rgba(255,255,255,.95)','rgba(30,50,20,.85)')
+  add('Cricket Ground',SPORT.cricket.x,SPORT.cricket.z,2,11,'#fff','#1e4d1e');
   for(const s of SHOPS)if(!s.noMap)add(s.n,s.x,s.z,s.big?2:5,s.big?11:9,'#ffe08a','#3a1030');
   {const seenL=new Set();for(const[orig,label]of Object.entries(RENAME)){const b=BLD.find(b=>b.name===orig)||PL.find(p=>p.name===orig);if(!b||seenL.has(label))continue;seenL.add(label);add(label,b.cx??b.x,b.cz??b.z,1,11,'#111','rgba(255,255,255,.9)')}}
   // one label per quarter, at the middle of its buildings on the main campus

@@ -3240,7 +3240,7 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
     else{if(th>0)c.speed+=(c.speed<0?40:(c.acc||20)+(c.boost?28:0))*dt;else if(th<0)c.speed-=(c.speed>0?38:13)*dt;else c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),4*dt);
     c.speed-=c.speed*.3*dt;if(K.Space)c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),34*dt);c.speed=clamp(c.speed,-10,(c.top||40)*(c.boost?1.35:1));
     c.h+=st*dt*(c.steer||1.9)*clamp(c.speed/7,-1,1)}moveCar(c,dt)}if(P.car){const c=P.car;P.x=c.x;P.z=c.z;$('tip').textContent=c.fly?(c.grounded?'Space  take off   F  get off   M  map':'Space/Shift  up/down   W/S  fly   A/D  turn   Q/E  slide   F  jump off'):'F  get off   H  horn   M  map'+(c.custom?(c.st.nitro?'   Shift  nitro '+Math.round(c.nitroT/GAR.NITRO*100)+'%':'')+(c.hyd?'   Q  hop':''):'');
-    if(now-lastMouse>1200&&Math.abs(c.speed)>3)yaw+=angDiff(c.h+Math.PI,yaw)*Math.min(1,2.5*dt)}}
+    {const w=clamp((Math.abs(c.speed)-1.5)/6,0,1)*clamp((now-lastMouse-800)/900,0,1),tr=angDiff(c.h+Math.PI,yaw)*2.5*w;CAMS.yv+=(tr-CAMS.yv)*Math.min(1,4*dt);yaw+=CAMS.yv*dt}}else CAMS.yv=0}
   // traffic following the real road network, driving on the left
   const q=pos();
   for(const c of cars){if(c===P.car||c.type==='sec'||c.type==='amb'||c.pm)continue;if(!c.ai){if(c.speed||c.kvx||c.kvz||c.spin||c.hy||c.hvy||c.roll||c.rollv){c.speed-=Math.sign(c.speed)*Math.min(Math.abs(c.speed),8*dt);moveCar(c,dt)}continue}
@@ -3333,13 +3333,15 @@ function step(dt,now){fr++;if(K.KeyT)DN.off=(DN.off+dt*.5)%24;DN.t=(istNow()+DN.
     $('ems').innerHTML=(w||out?`<span class=r>✚</span> ${w} casualt${w===1?'y':'ies'} · ${out}/4 ambulances out · ${AMB.reduce((n,a)=>n+a.load.length,0)} on board<br>`:'')+(sc||P.wanted?`<span class=b>■</span> ${sc} security chasing · ${sa} at gates`:'')}
   $('loc').lastChild.textContent=P.mode==='car'?(P.car.fly?Math.round(Math.max(0,P.car.agl))+' m up · ':'')+Math.round(Math.abs(P.car.speed)*3.6)+' km/h':'';
   if(bt>0){bt-=dt;if(bt<=0)$('banner').classList.remove('on')}drawMap()}
-let camOv=null;const CAMS={d:6.5,ox:0,oz:0,m:'foot'};
+let camOv=null;const CAMS={d:6.5,ox:0,oz:0,oy:0,m:'foot',k:1,g:1,yv:0};
 function render(dt,now){updSky(dt,now);carDetail();try{updAudio(dt)}catch(e){}if(camOv){camera.position.set(camOv[0],camOv[1],camOv[2]);camera.lookAt(camOv[3],camOv[4],camOv[5]);renderer.render(scene,camera);return}for(const c of clouds){c.position.x+=3*dt;if(c.position.x>1000)c.position.x=-1000}
-  const q=pos(),inCar=P.mode==='car';CAMS.d+=((inCar?(P.car.fly?9+Math.min(14,(P.car.agl||0)*.15):11):6.5)-CAMS.d)*Math.min(1,dt*5);const dist=CAMS.d;if(CAMS.m!==P.mode){CAMS.ox+=(CAMS.lx??q.x)-q.x;CAMS.oz+=(CAMS.lz??q.z)-q.z;CAMS.m=P.mode}const dk=Math.exp(-7*dt);CAMS.ox*=dk;CAMS.oz*=dk;
-  const tx=q.x+CAMS.ox,ty=(inCar?1.6+(q.y||0):1.7+P.y),tz=q.z+CAMS.oz;CAMS.lx=tx;CAMS.lz=tz;const cp=Math.cos(pitch);
+  const q=pos(),inCar=P.mode==='car';CAMS.d+=((inCar?(P.car.fly?9+Math.min(14,(P.car.agl||0)*.15):11):6.5)-CAMS.d)*Math.min(1,dt*5);const dist=CAMS.d;const ty0=inCar?1.6+(q.y||0):1.7+P.y;if(CAMS.m!==P.mode){CAMS.ox+=(CAMS.lx??q.x)-q.x;CAMS.oz+=(CAMS.lz??q.z)-q.z;CAMS.oy+=(CAMS.ly??ty0)-ty0;CAMS.m=P.mode}const dk=Math.exp(-4.5*dt);CAMS.ox*=dk;CAMS.oz*=dk;CAMS.oy*=dk;
+  const tx=q.x+CAMS.ox,ty=ty0+CAMS.oy,tz=q.z+CAMS.oz;CAMS.lx=tx;CAMS.lz=tz;CAMS.ly=ty;const cp=Math.cos(pitch);
   let cx=tx+Math.sin(yaw)*dist*cp,cy=ty+.6+Math.sin(pitch)*dist,cz=tz+Math.cos(yaw)*dist*cp;
   if(!inCar&&inBaz(q.x,q.z)&&P.y<3){const hd=Math.hypot(cx-tx,cz-tz),k=Math.min(1,3.6/(hd||1),(4.0-ty)/Math.max(.01,cy-ty));if(k<1){cx=tx+(cx-tx)*k;cy=ty+(cy-ty)*k;cz=tz+(cz-tz)*k}}
-  for(let i=1;i<=14;i++){const f=i/14,x=tx+(cx-tx)*f,y=ty+(cy-ty)*f,z=tz+(cz-tz)*f;if(solidAt(x,z,.9,y)){const g=Math.max(.15,(i-1.5)/14);cx=tx+(cx-tx)*g;cy=ty+(cy-ty)*g;cz=tz+(cz-tz)*g;break}}
+  {const fly=inCar&&P.car.fly,blk=(x,z,y)=>fly?nearS(x,z,s=>!s.off&&y<s.h&&!(y<-1.2&&!s.up)&&!(s.up&&y>-.3)&&Math.min(s.x1-s.x0,s.z1-s.z0)>1.2&&x>s.x0-.9&&x<s.x1+.9&&z>s.z0-.9&&z<s.z1+.9&&(inPoly(s.pts,x,z)||closest(s.pts,x,z).d2<.81)):solidAt(x,z,.9,y);
+   let g=1;for(let i=1;i<=14;i++){const f=i/14;if(blk(tx+(cx-tx)*f,tz+(cz-tz)*f,ty+(cy-ty)*f)){g=Math.max(.15,(i-1.5)/14);break}}
+   CAMS.g=g<CAMS.g?g:CAMS.g+(g-CAMS.g)*Math.min(1,dt*2);CAMS.k+=(CAMS.g-CAMS.k)*Math.min(1,dt*(CAMS.g<CAMS.k?12:3));const k=Math.min(CAMS.k,1);cx=tx+(cx-tx)*k;cy=ty+(cy-ty)*k;cz=tz+(cz-tz)*k}
   // down in the underpass the camera stays inside the cut: between the walls, under the deck, above the floor
   if(ty<-.4&&UPASS.near(tx,tz)){const U=UPASS,out=(x,y,z)=>{const[s,l]=U.loc(x,z);if(s<=U.H0||s>=U.T)return false;return(l<U.WL+.35||l>U.WR-.35)&&y<.3||U.cov(s)&&l>U.WL-1&&l<U.WR+1&&y>-UPD.deck-.35};
     for(let i=1;i<=20;i++){const f=i/20,x=tx+(cx-tx)*f,y=ty+(cy-ty)*f,z=tz+(cz-tz)*f;if(out(x,y,z)){const g=Math.max(.12,(i-1.5)/20);cx=tx+(cx-tx)*g;cy=ty+(cy-ty)*g;cz=tz+(cz-tz)*g;break}}

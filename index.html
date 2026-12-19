@@ -583,6 +583,33 @@ if(MB){const f=obb(MB.p),[sx,sz]=WD.statue;let{ux,uz}=f;if(-uz*(sx-f.cx)+ux*(sz-
     const rg=new THREE.Mesh(new THREE.CylinderGeometry(2.15,2.15,.35,8),TR);rg.position.set(0,45.1,tz);G.add(rg);
     const dm=new THREE.Mesh(new THREE.SphereGeometry(1.9,12,7,0,Math.PI*2,0,Math.PI/2),TR);dm.position.set(0,45.25,tz);G.add(dm);
     const fn=new THREE.Mesh(new THREE.CylinderGeometry(.1,.22,1.8,6),M(0x8a7a50));fn.position.set(0,48,tz);G.add(fn);addPoly(R(0,tz,TW,TW),44)}
+  // forecourt (from photos): a laterite court across the front with a low granite kerb, two long striped flower beds beside the path,
+  // tiered half-round flower banks in front of the memorial (either side of its steps), and four tall Cook pines outside the hedge
+  {const FG=new THREE.Group();FG.position.set(f.cx,0,f.cz);FG.rotation.y=G.rotation.y;scene.add(FG);const b0=zf+.6,b1=42+7,cw=95,bc=42+7;/* the court ends in line with the memorial stage's north wall */MBF.FC={b0,b1,cw,bank:bc};const _sd=seed;
+    const latT=mk(16,(g,s)=>{noise(g,s,hex(0x9e7656),.22);for(let i=0;i<14;i++){g.fillStyle=rnd()<.5?'#c9a682':'#6e4f38';g.fillRect(rnd()*s|0,rnd()*s|0,1,1)}}).clone();latT.wrapS=latT.wrapT=THREE.RepeatWrapping;latT.repeat.set(cw/3,(b1-b0)/3);latT.needsUpdate=true;
+    const lat=new THREE.Mesh(new THREE.PlaneGeometry(cw,b1-b0),new THREE.MeshLambertMaterial({map:latT,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));lat.rotation.x=-Math.PI/2;lat.position.set(0,.06,(b0+b1)/2);lat.receiveShadow=true;FG.add(lat);
+    const GRN=M(0x9a968c),fb=(x,y,z,w,h,d,m)=>{const o=new THREE.Mesh(geo(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=o.receiveShadow=true;FG.add(o);return o};
+    // flowers: dense blooms with a little green showing
+    const FL=c=>{const[r,g2,b]=hex(c);const t=mk(16,(g,s)=>{g.fillStyle=`rgb(${r},${g2},${b})`;g.fillRect(0,0,s,s);for(let i=0;i<140;i++){const q=.78+rnd()*.32;g.fillStyle=rnd()<.18?'#4d7a3a':`rgb(${Math.min(255,r*q)|0},${Math.min(255,g2*q)|0},${Math.min(255,b*q)|0})`;g.fillRect(rnd()*s|0,rnd()*s|0,1,1)}});return new THREE.MeshLambertMaterial({map:t})};
+    // clipped hedges: a 1 m boundary hedge round the court, and 0.45 m edging hedges round the flower beds
+    const HG=new THREE.MeshLambertMaterial({map:T.leaves,color:0x4f7d3e}),HT=new THREE.MeshLambertMaterial({map:T.leaves,color:0x6a9a4c});
+    const hedge=(x0,z0,x1,z1,h,w)=>{const L=Math.hypot(x1-x0,z1-z0);if(L<.3)return;const o=fb((x0+x1)/2,0,(z0+z1)/2,x0===x1?w:L+w,h,x0===x1?L+w:w,HG);fb((x0+x1)/2,h,(z0+z1)/2,x0===x1?w-.12:L+w-.12,.06,x0===x1?L+w-.12:w-.12,HT);
+      if(h>1)addPoly(R((x0+x1)/2,(z0+z1)/2,x0===x1?w:L+w,x0===x1?L+w:w),h)};
+    const hx=cw/2,HH=1.8,HW=1.2;/* a tall clipped hedge, open where the memorial footpaths pass, and clear of the trail along the building front */
+    for(const s of[-1,1]){hedge(s*hx,21,s*hx,b1,HH,HW);hedge(s*7.6,b1+.6,s*10.5,b1+.6,HH,HW);hedge(s*15.5,b1+.6,s*hx,b1+.6,HH,HW)}
+    // formal flower beds: a hedge frame divided into squares, alternately red and gold, white at the ends
+    const bed=(xc,zc,w,d,n,cols)=>{for(const s of[-1,1]){hedge(xc+s*w/2,zc-d/2,xc+s*w/2,zc+d/2,.45,.4);hedge(xc-w/2,zc+s*d/2,xc+w/2,zc+s*d/2,.45,.4)}
+      const along=d>=w,L=along?d:w,c=L/n;for(let k=0;k<n;k++){const m=-L/2+c*(k+.5);if(k)along?hedge(xc-w/2,zc-L/2+c*k,xc+w/2,zc-L/2+c*k,.4,.3):hedge(xc-L/2+c*k,zc-d/2,xc-L/2+c*k,zc+d/2,.4,.3);
+        const mt=FL(cols[k%cols.length]);along?fb(xc,0,zc+m,w-.5,.32,c-.4,mt):fb(xc+m,0,zc,c-.4,.32,d-.5,mt)}};
+    const RED=0xc8283c,GOLD=0xf0b81e,WHT=0xf2efe6,PUR=0x7a46b0;
+    for(const s of[-1,1])bed(s*6,22.5,3.2,22,5,[WHT,RED,GOLD,RED,WHT]);
+    // either side of the memorial steps: one bed each, purple framed by white
+    for(const s of[-1,1])bed(s*6.3,bc+3.2,6.4,4.6,3,[WHT,PUR,WHT]);
+    seed=_sd;
+    // Cook pines, tall, narrow and tiered, standing outside the hedge: two beyond the front corners, two beyond the sides
+    const PN1=new THREE.MeshLambertMaterial({map:T.leaves,color:0x2f5e36}),PN2=new THREE.MeshLambertMaterial({map:T.leaves,color:0x264f2e}),BK=new THREE.MeshLambertMaterial({map:T.bark,color:0x8a7a6a});
+    for(const[a,b,H]of(MBF.FC.pines=[[24,55,25],[-24,55,27],[52.5,37,23],[-52.5,37,24]])){fb(a,0,b,.7,H,.7,BK);let y=2.6,i=0;while(y<H-1){const t=(y-2.6)/(H-3.6),w=(1-t)**.55*3.6+.7;const o=fb(a,y,b,w,.55,w,i%2?PN2:PN1);o.rotation.y=i%2?Math.PI/4:0;y+=1.25;i++}fb(a,H-1,b,.5,1.4,.5,PN1);
+      addPoly(R(a,b,.9,.9),H)}}
   // forecourt path from the memorial to the entrance
   {const p=[W2(-3,zf+1.4),W2(3,zf+1.4),[WD.statue[0]+ux*3,WD.statue[1]+uz*3],[WD.statue[0]-ux*3,WD.statue[1]-uz*3]];const sh2=new THREE.Shape(p.map(([x,z])=>new THREE.Vector2(x,-z)));const m=new THREE.Mesh(new THREE.ShapeGeometry(sh2),M(0xc8b48c));m.rotation.x=-Math.PI/2;m.position.y=.09;scene.add(m)}}
 
@@ -854,14 +881,14 @@ for(const c of CAMPUS){const p=c.p,n=p.length;for(let i=0;i<n;i++){const[ax,az]=
 }
 
 // ---------- trees (IISc's canopy) and city blocks outside the wall
-const NT=4300,trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(1,5,1),tmat(T.bark),NT),leaf=new THREE.InstancedMesh(new THREE.BoxGeometry(5,4,5),tmat(T.leaves),NT),top=new THREE.InstancedMesh(new THREE.BoxGeometry(3,2,3),tmat(T.leaves),NT);
+const NT=4420,trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(1,5,1),tmat(T.bark),NT),leaf=new THREE.InstancedMesh(new THREE.BoxGeometry(5,4,5),tmat(T.leaves),NT),top=new THREE.InstancedMesh(new THREE.BoxGeometry(3,2,3),tmat(T.leaves),NT);
 [trunk,leaf,top].forEach(m=>{m.castShadow=true;m.receiveShadow=true;scene.add(m)});
 const dm=new THREE.Object3D(),col=new THREE.Color();let nt=0;
 const clearOfRoad=(x,z,m)=>!isRoad(cellAt(x,z))&&!isRoad(cellAt(x+m,z))&&!isRoad(cellAt(x-m,z))&&!isRoad(cellAt(x,z+m))&&!isRoad(cellAt(x,z-m));
 const noTree=(x,z)=>{if(inAirf(x,z,2)||inGar(x,z,2))return true;if(QS.laneD(x,z)<3.5)return true;if(CPF&&inP(CPF.yard,x,z))return true;if(inPoly(JUB.poly,x,z))return true;if(x>STRIP.x0-12&&x<STRIP.x1+10&&z>STRIP.z0-10&&z<STRIP.z1+10)return true;{const C=SPORT.cricket;if(((x-C.x)/(C.rx+19))**2+((z-C.z)/(C.rz+19))**2<1)return true;if(x>-694&&x<-590&&z>438&&z<563)return true;if(x>-596&&x<-536&&z>456&&z<502)return true;if(x>KVG.yard[0]-2&&x<KVG.yard[2]+2&&z>KVG.yard[1]-2&&z<KVG.yard[3]+2)return true;for(const r of RAMPS){const dx=x-r.x0,dz=z-r.z0,a=dx*r.ux+dz*r.uz,b=-dx*r.uz+dz*r.ux;if(a>-14&&a<r.len+3&&Math.abs(b)<r.w/2+4)return true}}if(Math.hypot(x-WD.statue[0],z-WD.statue[1])<30)return true;if(MBF){const dx=x-MBF.cx,dz=z-MBF.cz,u=dx*MBF.ux+dz*MBF.uz,v=-dx*MBF.uz+dz*MBF.ux;if(Math.abs(u)<62&&v>-14&&v<75)return true}return false};
-const TREEREC=[];function plant(x,z,s){dm.rotation.set(0,0,0);dm.scale.set(s,s,s);dm.position.set(x,2.5*s,z);dm.updateMatrix();trunk.setMatrixAt(nt,dm.matrix);
-  dm.position.set(x,6.5*s,z);dm.rotation.y=R(0,1.5);dm.updateMatrix();leaf.setMatrixAt(nt,dm.matrix);dm.position.set(x,9.5*s,z);dm.updateMatrix();top.setMatrixAt(nt,dm.matrix);
-  const r=rnd();if(r<.08)col.setHSL(.02,.72,.5);else if(r<.14)col.setHSL(.13,.8,.55);else if(r<.16)col.setHSL(.78,.4,.62);else col.setHSL(R(.24,.33),R(.45,.65),R(.24,.36));leaf.setColorAt(nt,col);top.setColorAt(nt,col);
+const TREEREC=[];function plant(x,z,s,o){const w=o&&o.w||1;dm.rotation.set(0,0,0);dm.scale.set(s,s,s);dm.position.set(x,2.5*s,z);dm.updateMatrix();trunk.setMatrixAt(nt,dm.matrix);
+  dm.scale.set(s*w,s*(w>1?.8:1),s*w);dm.position.set(x,(w>1?6.1:6.5)*s,z);dm.rotation.y=R(0,1.5);dm.updateMatrix();leaf.setMatrixAt(nt,dm.matrix);dm.position.set(x,(w>1?8.6:9.5)*s,z);dm.updateMatrix();top.setMatrixAt(nt,dm.matrix);
+  const r=rnd();if(o&&o.c)col.setHSL(...o.c);else if(r<.08)col.setHSL(.02,.72,.5);else if(r<.14)col.setHSL(.13,.8,.55);else if(r<.16)col.setHSL(.78,.4,.62);else col.setHSL(R(.24,.33),R(.45,.65),R(.24,.36));leaf.setColorAt(nt,col);top.setColorAt(nt,col);
   const sol=addPoly([[x-.6*s,z-.6*s],[x+.6*s,z-.6*s],[x+.6*s,z+.6*s],[x-.6*s,z+.6*s]],5*s);TREEREC.push({i:nt,x,z,sol});nt++}
 // avenue trees on both sides of every road, just beyond the footpath
 for(const e of RE){const o=RW[e.k]/2+FP+3.2;for(const side of[-1,1]){const pl=offLine(e,o*side);for(let i=1;i<pl.length;i++){const[a,b]=[pl[i-1],pl[i]],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=6;t<L-4;t+=13){if(nt>=NT)break;
@@ -871,6 +898,12 @@ for(const e of RE){const o=RW[e.k]/2+FP+3.2;for(const side of[-1,1]){const pl=of
  for(let x=x0+4;x<x1;x+=8.5)for(let z=z0+4;z<z1;z+=8.5){if(nt>=NT)break;const px=x+R(-2.8,2.8),pz=z+R(-2.8,2.8);
    if(!inP(SC.wall,px,pz)||closest(SC.wall,px,pz).d2<9)continue;const v=cellAt(px,pz);if(isRoad(v)||v===8||v===6||v===2&&Math.min(Math.hypot(px-SC.fo[0],pz-SC.fo[1]),Math.hypot(px-SC.ma[0],pz-SC.ma[1]))<16)continue;
    if(!clearOfRoad(px,pz,6.5)||solidAt(px,pz,5.5)||noTree(px,pz))continue;plant(px,pz,R(1.6,2.5))}}
+// ---- Main Building forecourt (from photos): a dark broadleaf grove of rain trees between the memorial and the road, and along the side lawns
+if(MBF){const _sd=seed,nx=-MBF.uz,nz=MBF.ux,bc=MBF.FC.bank;
+ for(let a=-61;a<=61;a+=8.5)for(let b=12;b<=86;b+=8.5){if(nt>=NT)break;const la=a+R(-2.5,2.5),lb=b+R(-2.5,2.5);
+   if(Math.abs(la)<49.5&&lb<52)continue;if(Math.hypot(la,lb-bc)<12)continue;if(MBF.FC.pines.some(([pa,pb])=>Math.hypot(la-pa,lb-pb)<7))continue;const px=MBF.cx+MBF.ux*la+nx*lb,pz=MBF.cz+MBF.uz*la+nz*lb;
+   const v=cellAt(px,pz);if(isRoad(v)||v===8||v===6)continue;let fp=false;for(const[dx,dz]of[[3,0],[-3,0],[0,3],[0,-3],[2.2,2.2],[-2.2,2.2],[2.2,-2.2],[-2.2,-2.2]])if(cellAt(px+dx,pz+dz)===8)fp=true;if(fp)continue;
+   if(!clearOfRoad(px,pz,6)||solidAt(px,pz,4.5))continue;plant(px,pz,R(2,2.6),{c:[R(.27,.33),R(.38,.52),R(.19,.27)],w:R(1.25,1.45)})}seed=_sd}
 for(let i=0;nt<NT&&i<60000;i++){const x=R(GX0+10,GX1-10),z=R(GZ0+10,GZ1-10),v=cellAt(x,z);if(!(v===2||(v===1&&rnd()<.5)||(v===0&&rnd()<.05)))continue;if(!clearOfRoad(x,z,9)||cellAt(x,z)===8||solidAt(x,z,9)||noTree(x,z))continue;plant(x,z,R(1.4,2.3));continue;
   const s=R(.8,1.6);dm.rotation.set(0,0,0);dm.scale.set(s,s,s);dm.position.set(x,2.5*s,z);dm.updateMatrix();trunk.setMatrixAt(nt,dm.matrix);
   dm.position.set(x,6.5*s,z);dm.rotation.y=R(0,1.5);dm.updateMatrix();leaf.setMatrixAt(nt,dm.matrix);dm.position.set(x,9.5*s,z);dm.updateMatrix();top.setMatrixAt(nt,dm.matrix);

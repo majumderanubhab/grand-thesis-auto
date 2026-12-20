@@ -101,7 +101,7 @@ const WD=JSON.parse($('world').textContent);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd3ff);scene.fog=new THREE.Fog(0x9fd3ff,190,700);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('game').appendChild(renderer.domElement);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1600);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.25,1600);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 const HEMI=new THREE.HemisphereLight(0xf2f6ff,0x6a7a52,.95);scene.add(HEMI);
 const DN={t:0,off:0,night:0};// game clock follows India Standard Time; holding T previews later hours
@@ -291,6 +291,9 @@ const gc=document.createElement('canvas');gc.width=GW;gc.height=GH;const TP=2048
   for(let k=0;k<GW*GH;k++){const v=cells[k],c=COLS[v]||COLS[1],n=1+(rnd()-.5)*.24;d[k*4]=c[0]*n;d[k*4+1]=c[1]*n;d[k*4+2]=c[2]*n;d[k*4+3]=255}
   gx.putImageData(id,0,0);gp.getContext('2d').drawImage(gc,0,0)}
 const gt=new THREE.CanvasTexture(gp);gt.repeat.set(GW/TP,GH/TP);gt.offset.set(0,1-GH/TP);gt.magFilter=THREE.NearestFilter;gt.anisotropy=renderer.capabilities.getMaxAnisotropy();
+// paint a surface straight into the ground texture (cell by cell), so nothing floats a few centimetres above the lawn and fights it at a distance
+function paintGround(x0,z0,x1,z1,inside,col){const gx=gp.getContext('2d');let h=0;for(let j=Math.max(0,Math.floor((z0-GZ0)/CS));j<=Math.min(GH-1,Math.floor((z1-GZ0)/CS));j++)for(let i=Math.max(0,Math.floor((x0-GX0)/CS));i<=Math.min(GW-1,Math.floor((x1-GX0)/CS));i++){
+  const x=GX0+(i+.5)*CS,z=GZ0+(j+.5)*CS;if(!inside(x,z))continue;h=(i*73856093^j*19349663)>>>0;const n=1+((h%1000)/1000-.5)*.24;gx.fillStyle=`rgb(${col[0]*n|0},${col[1]*n|0},${col[2]*n|0})`;gx.fillRect(i,j,1,1)}gt.needsUpdate=true}
 const PONDA=[];for(let k=0;k<96;k++)PONDA.push(k/96*Math.PI*2);JUB.rim=PONDA.map(a=>JUB.pondPt(a,0));{const xs=JUB.rim.map(p=>p[0]),zs=JUB.rim.map(p=>p[1]);JUB.pbox=[Math.min(...xs)-1,Math.min(...zs)-1,Math.max(...xs)+1,Math.max(...zs)+1]}
 // the ground is one sheet with a hole where the pond basin dips below it
 const ground=(()=>{const W=GW*CS,H=GH*CS,sh=new THREE.Shape([new THREE.Vector2(GX0,-GZ0),new THREE.Vector2(GX0,-(GZ0+H)),new THREE.Vector2(GX0+W,-(GZ0+H)),new THREE.Vector2(GX0+W,-GZ0)]);
@@ -524,7 +527,7 @@ if(MB){const f=obb(MB.p),[sx,sz]=WD.statue;let{ux,uz}=f;if(-uz*(sx-f.cx)+ux*(sz-
   MBF={cx:f.cx,cz:f.cz,ux,uz};const nx=-uz,nz=ux;WD.statue=[f.cx+nx*42,f.cz+nz*42];
   const G=new THREE.Group();G.position.set(f.cx,0,f.cz);G.rotation.y=Math.atan2(-uz,ux);scene.add(G);
   const stoneT=mk(16,g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){const row=y>>2,m=y%4===3||(x+(row%2?4:0))%8===7;g.fillStyle=m?'#bdb6a6':sh([216,210,196],1+(rnd()-.5)*.07);g.fillRect(x,y,1,1)}});
-  const ST=new THREE.MeshLambertMaterial({map:stoneT}),TR=new THREE.MeshLambertMaterial({color:0xeae6dc}),DK=new THREE.MeshLambertMaterial({color:0x2f2c28}),SH=new THREE.MeshLambertMaterial({color:0x948e80}),GL=new THREE.MeshLambertMaterial({color:0x3a4650});
+  const ST=new THREE.MeshLambertMaterial({map:stoneT}),PO=(u)=>({polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:u}),TR=new THREE.MeshLambertMaterial({color:0xeae6dc,...PO(-2)}),DK=new THREE.MeshLambertMaterial({color:0x2f2c28,...PO(-4)}),SH=new THREE.MeshLambertMaterial({color:0x948e80}),GL=new THREE.MeshLambertMaterial({color:0x3a4650,...PO(-4)});
   const B=(x,y,z,w,h,d,m=ST,parent=G)=>{const g=new THREE.BoxGeometry(w,h,d);if(m===ST){const uv=g.attributes.uv;for(let i=0;i<24;i++){const fc=i>>2,su=fc<2?d/2.5:w/2.5,sv=fc<2||fc>3?h/2.5:d/2.5;uv.setXY(i,uv.getX(i)*su,uv.getY(i)*sv)}}
     const b=new THREE.Mesh(g,m);b.position.set(x,y+h/2,z);b.castShadow=b.receiveShadow=true;parent.add(b);return b};
   const W2=(lx,lz)=>[f.cx+ux*lx+nx*lz,f.cz+uz*lx+nz*lz],R=(x,z,w,d)=>[W2(x-w/2,z-d/2),W2(x+w/2,z-d/2),W2(x+w/2,z+d/2),W2(x-w/2,z+d/2)];
@@ -586,8 +589,9 @@ if(MB){const f=obb(MB.p),[sx,sz]=WD.statue;let{ux,uz}=f;if(-uz*(sx-f.cx)+ux*(sz-
   // forecourt (from photos): a laterite court across the front with a low granite kerb, two long striped flower beds beside the path,
   // tiered half-round flower banks in front of the memorial (either side of its steps), and four tall Cook pines outside the hedge
   {const FG=new THREE.Group();FG.position.set(f.cx,0,f.cz);FG.rotation.y=G.rotation.y;scene.add(FG);const b0=zf+.6,b1=42+7,cw=95,bc=42+7;/* the court ends in line with the memorial stage's north wall */MBF.FC={b0,b1,cw,bank:bc};const _sd=seed;
-    const latT=mk(16,(g,s)=>{noise(g,s,hex(0x9e7656),.22);for(let i=0;i<14;i++){g.fillStyle=rnd()<.5?'#c9a682':'#6e4f38';g.fillRect(rnd()*s|0,rnd()*s|0,1,1)}}).clone();latT.wrapS=latT.wrapT=THREE.RepeatWrapping;latT.repeat.set(cw/3,(b1-b0)/3);latT.needsUpdate=true;
-    const lat=new THREE.Mesh(new THREE.PlaneGeometry(cw,b1-b0),new THREE.MeshLambertMaterial({map:latT,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));lat.rotation.x=-Math.PI/2;lat.position.set(0,.06,(b0+b1)/2);lat.receiveShadow=true;FG.add(lat);
+    {const loc=(x,z)=>{const dx=x-f.cx,dz=z-f.cz;return[dx*ux+dz*uz,dx*nx+dz*nz]};const ext=70;
+      paintGround(f.cx-ext,f.cz-ext,f.cx+ext,f.cz+ext,(x,z)=>{const[a,b]=loc(x,z);return Math.abs(a)<=cw/2&&b>=b0&&b<=b1},[138,97,68]);
+      paintGround(f.cx-ext,f.cz-ext,f.cx+ext,f.cz+ext,(x,z)=>{const[a,b]=loc(x,z);return Math.abs(a)<=3&&b>=zf+1.4&&b<=42-3},[206,188,150])}
     const GRN=M(0x9a968c),fb=(x,y,z,w,h,d,m)=>{const o=new THREE.Mesh(geo(w,h,d),m);o.position.set(x,y+h/2,z);o.castShadow=o.receiveShadow=true;FG.add(o);return o};
     // flowers: dense blooms with a little green showing
     const FL=c=>{const[r,g2,b]=hex(c);const t=mk(16,(g,s)=>{g.fillStyle=`rgb(${r},${g2},${b})`;g.fillRect(0,0,s,s);for(let i=0;i<140;i++){const q=.78+rnd()*.32;g.fillStyle=rnd()<.18?'#4d7a3a':`rgb(${Math.min(255,r*q)|0},${Math.min(255,g2*q)|0},${Math.min(255,b*q)|0})`;g.fillRect(rnd()*s|0,rnd()*s|0,1,1)}});return new THREE.MeshLambertMaterial({map:t})};
@@ -611,7 +615,7 @@ if(MB){const f=obb(MB.p),[sx,sz]=WD.statue;let{ux,uz}=f;if(-uz*(sx-f.cx)+ux*(sz-
     for(const[a,b,H]of(MBF.FC.pines=[[24,55,25],[-24,55,27],[52.5,37,23],[-52.5,37,24]])){fb(a,0,b,.7,H,.7,BK);let y=2.6,i=0;while(y<H-1){const t=(y-2.6)/(H-3.6),w=(1-t)**.55*3.6+.7;const o=fb(a,y,b,w,.55,w,i%2?PN2:PN1);o.rotation.y=i%2?Math.PI/4:0;y+=1.25;i++}fb(a,H-1,b,.5,1.4,.5,PN1);
       addPoly(R(a,b,.9,.9),H)}}
   // forecourt path from the memorial to the entrance
-  {const p=[W2(-3,zf+1.4),W2(3,zf+1.4),[WD.statue[0]+ux*3,WD.statue[1]+uz*3],[WD.statue[0]-ux*3,WD.statue[1]-uz*3]];const sh2=new THREE.Shape(p.map(([x,z])=>new THREE.Vector2(x,-z)));const m=new THREE.Mesh(new THREE.ShapeGeometry(sh2),M(0xc8b48c));m.rotation.x=-Math.PI/2;m.position.y=.09;scene.add(m)}}
+  /* (painted into the ground with the court above) */}
 
 // ---------- CPDM (from a watercolour and a 3D render): the old "DM" block in front, a long single-storey stone-grey heritage range facing
 // west across Tala Marg towards the Lecture Halls, with a white-columned portico, a "DM" parapet and pediment, green-hooded windows and
